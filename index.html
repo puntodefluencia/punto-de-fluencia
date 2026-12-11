@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Punto de fluencia</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- Versión web instalable (pantalla de inicio en iPhone y Android). En la app nativa no estorba. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0C1D31" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#081626" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fluencia">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+body{margin:0;padding-top:env(safe-area-inset-top,0px)}
+[hidden]{display:none!important}
+/* Layout: columna móvil de una mano, cabecera de perfil arriba y navegación por tareas abajo. La curva esfuerzo-deformación es la marca. */
+/* Colores de marca de Punto de fluencia: azul noche #0C1D31, naranjo #D98324 y crema #F4F1EA.
+   --accent es el azul (textos destacados, gráficos, selección); --cta es el naranjo de los botones principales. */
+:root{
+  --bg:#F4F1EA;--surface:#FFFFFF;--surface-2:#ECE7DD;--line:#DAD3C5;--ink:#0C1D31;--muted:#55606D;
+  --accent:#0C1D31;--accent-ink:#F4F1EA;--accent-soft:#FBEBD7;
+  --cta:#D98324;--cta-ink:#0C1D31;--brand-dot:#D98324;
+  --head-bg:#0C1D31;--head-ink:#F4F1EA;--head-muted:#C2CAD3;--head-line:#22364F;--head-field:#16293F;
+  --fig-a:#D98324;--fig-b:#0C1D31;--fig-c:#FFFFFF;--fig-d:#F1C48E;--fig-pattern:#0C1D31;
+  --good:#1E7B4F;--good-soft:#DDF1E6;--warn:#8F5600;--warn-soft:#F8E8CC;--warn-mark:#C98A1B;--bad:#AE342D;--bad-soft:#F9E0DD;--neutral-mark:#8A8F88;
+  --display:"Familjen Grotesk","Trebuchet MS",sans-serif;--body:"Figtree","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0C1D31;--surface:#13283F;--surface-2:#1C3450;--line:#2D4865;--ink:#F4F1EA;--muted:#AEB8C4;
+  --accent:#F0A85C;--accent-ink:#0C1D31;--accent-soft:#3A2B1B;
+  --cta:#E0913F;--cta-ink:#0C1D31;--brand-dot:#E0913F;
+  --head-bg:#081626;--head-ink:#F4F1EA;--head-muted:#AEB8C4;--head-line:#1E3450;--head-field:#13283F;
+  --fig-a:#E0913F;--fig-b:#F4F1EA;--fig-c:#1C3450;--fig-d:#8C5A26;--fig-pattern:#F4F1EA;
+  --good:#72D7A3;--good-soft:#1C3A2B;--warn:#EDBA69;--warn-soft:#44331A;--warn-mark:#E0A84C;--bad:#F59289;--bad-soft:#4A2522;--neutral-mark:#8F98A3;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0C1D31;--surface:#13283F;--surface-2:#1C3450;--line:#2D4865;--ink:#F4F1EA;--muted:#AEB8C4;
+  --accent:#F0A85C;--accent-ink:#0C1D31;--accent-soft:#3A2B1B;
+  --cta:#E0913F;--cta-ink:#0C1D31;--brand-dot:#E0913F;
+  --head-bg:#081626;--head-ink:#F4F1EA;--head-muted:#AEB8C4;--head-line:#1E3450;--head-field:#13283F;
+  --fig-a:#E0913F;--fig-b:#F4F1EA;--fig-c:#1C3450;--fig-d:#8C5A26;--fig-pattern:#F4F1EA;
+  --good:#72D7A3;--good-soft:#1C3A2B;--warn:#EDBA69;--warn-soft:#44331A;--warn-mark:#E0A84C;--bad:#F59289;--bad-soft:#4A2522;--neutral-mark:#8F98A3;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:120px;scroll-padding-bottom:90px}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--head-bg)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:1.6rem}h2{font-size:1.15rem}h3{font-size:1rem}
+p{margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--head-bg);border-bottom:3px solid var(--brand-dot);color:var(--head-ink);
+  --ink:var(--head-ink);--muted:var(--head-muted);--line:var(--head-line);--surface:var(--head-field);--accent:var(--brand-dot)}
+.wrap{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top-in{padding-block:10px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+/* Logo de la consultora (icons/logo-*.png): versión crema sobre la cabecera azul, versión original en la bienvenida. */
+.brand{display:flex;align-items:center;flex:none}
+.brand img{display:block;height:68px;width:auto;margin-block:-4px}
+.who{text-align:right}
+.logo-grande{display:block;margin:4px auto 2px;width:min(62vw,230px)}
+.logo-grande img{display:block;width:100%;height:auto}
+.viewas{display:flex;align-items:center;gap:6px;font-size:.84rem;color:var(--muted);min-width:0;flex:1 1 210px;justify-content:flex-end}
+.viewas select{min-width:0;flex:1;max-width:280px}
+select,input[type=text],input[type=date],input[type=number],input[type=time],textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:42px;width:100%}
+textarea{min-height:76px;resize:vertical}
+.notice{background:var(--accent-soft);font-size:.86rem}
+.notice-in{padding-block:8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.notice p{flex:1 1 240px;min-width:0}
+main{padding-block:20px 112px;display:grid;gap:22px}
+.section{display:grid;gap:12px}
+.lede{color:var(--muted);max-width:60ch}
+.head{display:grid;gap:4px}
+.eyebrow{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.picker{display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--muted);font-weight:600}
+.picker select{min-height:36px;padding:5px 8px;width:auto;max-width:100%;font-weight:600;color:var(--ink)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:12px;min-width:0}
+.list{display:grid;gap:10px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:9px;min-width:0}
+.item.stale{border-left:4px solid var(--warn-mark)}
+.item .txt{font-weight:500;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:.84rem;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:4px;padding:2px 7px;font-size:.76rem;font-weight:600;background:var(--surface-2);color:var(--ink)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.bad{background:var(--bad-soft);color:var(--bad)}.chip.good{background:var(--good-soft);color:var(--good)}.chip.acc{background:var(--accent-soft);color:var(--ink)}
+.btn{border:1px solid var(--cta);background:var(--cta);color:var(--cta-ink);font-weight:600;border-radius:6px;padding:9px 14px;min-height:42px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border-color:var(--accent)}
+.btn.small{min-height:34px;padding:5px 10px;font-size:.86rem}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.btn[disabled]{opacity:.55;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.between{justify-content:space-between}
+.field{display:grid;gap:5px;font-size:.88rem;font-weight:500;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.warnbox{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:9px 11px;font-size:.86rem}
+.err{color:var(--bad);font-size:.88rem}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filter{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 10px;font-size:.86rem;cursor:pointer}
+.filter[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.bottom .wrap{display:flex;gap:4px;padding-block:6px}
+.bottom .wrap:has(.tab:nth-child(5)){gap:0;padding-inline:max(4px,env(safe-area-inset-left,0px))}
+.bottom .wrap:has(.tab:nth-child(5)) .tab{font-size:.78rem;padding-inline:0;letter-spacing:-.01em}
+.bottom .wrap:has(.tab:nth-child(6)) .tab{font-size:.72rem;letter-spacing:-.02em}
+.checks{display:grid;gap:8px}.checks label{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start;font-size:.9rem;cursor:pointer}
+.checks input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--cta)}.checks small{color:var(--muted);display:block;font-size:.8rem}
+ul.comentarios{list-style:none;margin:0;padding:0;display:grid;gap:8px}ul.comentarios li{background:var(--surface-2);border-radius:6px;padding:9px 11px;font-size:.92rem}
+.dim{color:var(--muted);font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.q legend small.desc{display:block;color:var(--muted);font-size:.86rem;font-weight:400;margin-top:2px}
+.lider{display:grid;gap:12px}.lider h3 small{color:var(--muted);font-weight:500;font-family:var(--body);font-size:.84rem}
+.tab{flex:1;min-width:0;border:0;background:transparent;border-radius:6px;padding:10px 2px;font-weight:600;font-size:.84rem;color:var(--muted);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab[aria-current=page]{background:var(--accent-soft);color:var(--ink);box-shadow:inset 0 3px 0 var(--brand-dot)}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.scale label{position:relative;display:block}
+.scale input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.scale span{display:grid;place-items:center;height:46px;border:1px solid var(--line);border-radius:6px;font-weight:600;font-variant-numeric:tabular-nums}
+.scale input:checked+span{background:var(--cta);border-color:var(--cta);color:var(--cta-ink)}
+.scale input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.ends{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)}
+.q{display:grid;gap:7px}
+.q legend{font-weight:500;padding:0;margin-bottom:7px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.big{font:700 2rem/1 var(--display);font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.stat{display:grid;gap:3px;min-width:0}
+.stat small{color:var(--muted);font-size:.82rem}
+.stack{display:flex;gap:2px;height:14px}
+.stack i{display:block;min-width:4px}
+.stack i:first-child{border-radius:4px 0 0 4px}.stack i:last-child{border-radius:0 4px 4px 0}
+.stack i:only-child{border-radius:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.84rem}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend b{font-variant-numeric:tabular-nums}
+.dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+.score{display:grid;gap:5px}
+.score .l{display:flex;justify-content:space-between;gap:12px;font-size:.9rem}
+.score .l b{font-variant-numeric:tabular-nums}
+.meter{height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--brand-dot);border-radius:0 4px 4px 0}
+.trend{display:grid;gap:14px}
+.trend figure{margin:0;display:grid;gap:4px;min-width:0}
+.trend figcaption{font-size:.88rem;font-weight:500}
+.trend svg{width:100%;height:auto;display:block}
+.trend text{fill:var(--muted);font:12px var(--body)}
+.trend .val{fill:var(--ink);font-weight:600}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.84rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+td.wrapcell,th.wrapcell{white-space:normal;min-width:180px}
+details summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:.9rem}
+details[open] summary{margin-bottom:10px}
+.client{display:grid;gap:10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 13px;border-radius:6px;font-size:.9rem;z-index:20;max-width:min(92vw,520px);width:max-content}
+.privacy{font-size:.86rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.empty{color:var(--muted);padding:12px;border:1px dashed var(--line);border-radius:8px}
+.who{display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--muted);min-width:0;flex:1 1 210px;justify-content:flex-end;flex-wrap:wrap}
+.who b{color:var(--ink);font-weight:600}
+.notice strong{font-weight:700}
+.sync{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* El QR va siempre en negro sobre blanco, también en modo oscuro, para que las cámaras lo lean. */
+.qr{background:#fff;border-radius:8px;padding:8px;width:min(100%,280px);margin:0 auto;border:1px solid var(--line)}
+.qr svg{display:block;width:100%;height:auto}
+.link{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere;text-align:center}
+.center{justify-content:center}
+ol.qs{margin:0;padding-left:1.3em;display:grid;gap:4px}
+.confirm{background:var(--warn-soft);border-radius:6px;padding:11px;display:grid;gap:10px;color:var(--ink)}
+.preview{border:2px dashed var(--accent)}
+.kpi{gap:10px}
+.kpi-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+.kpi-now small{color:var(--muted);font-size:.84rem}
+.kpi-chart{width:100%;height:auto;display:block}
+.kpi-chart text{fill:var(--muted);font:11px var(--body)}
+.kpi-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px 12px;margin:0;font-size:.84rem}
+.kpi-goals div{display:grid;gap:1px}.kpi-goals dt{color:var(--muted)}.kpi-goals dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+form.rep{gap:10px}
+/* Figuritas de la cuenta (figuras.js): escena junto al título y un gato que se asoma sobre la barra de abajo. */
+.head.con-fig{position:relative;padding-right:112px;min-height:84px}
+.fig-escena{position:absolute;top:-6px;right:-6px;width:116px;height:87px;pointer-events:none}
+.fig-escena svg,.fig-asoma svg{display:block;width:100%;height:100%}
+.fig-asoma{position:absolute;bottom:100%;right:max(18px,env(safe-area-inset-right,0px));width:60px;height:34px;pointer-events:none}
+@media (max-width:380px){.head.con-fig{padding-right:90px}.fig-escena{width:94px;height:71px}}
+@media (prefers-reduced-motion:no-preference){.tab,.btn{transition:background-color .12s}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap top-in">
+  <div class="brand"><img src="icons/logo-oscuro.png" alt="Punto de fluencia" width="71" height="68"></div>
+  <label class="viewas" for="viewas" hidden>Ver como <select id="viewas"></select></label>
+  <div class="who" id="who" hidden></div>
+</div>
+</header>
+<div class="notice" id="notice" hidden><div class="wrap notice-in"><p id="notice-txt"></p><span id="reset"></span></div></div>
+<main class="wrap" id="main"></main>
+<nav class="bottom" id="nav" aria-label="Secciones"><div class="wrap" id="tabs"></div></nav>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="figuras.js"></script>
+<script>
+// Perfiles: consultora (todas las cuentas, administra) y CEO o responsable (su cuenta, solo lectura,
+// entrega y cierra la encuesta). Los integrantes no usan la app: responden por QR, sin identificarse.
+const MIN=5,MAXQ=6;
+// Dónde corre: app nativa (Capacitor), web ya agregada a la pantalla de inicio, o navegador.
+const NATIVA=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const INSTALADA=NATIVA||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let pedirInstalar=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedirInstalar=e;if(typeof modo==='function'&&modo()==='login')render()});
+if(!NATIVA&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  // Al publicar una versión nueva, la página se recarga sola una vez para mostrarla (y no en la apertura siguiente).
+  // No se recarga si la persona está escribiendo; la cola de cambios sin enviar queda guardada igual.
+  const habia=!!navigator.serviceWorker.controller;let recargada=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{const t=document.activeElement;if(habia&&!recargada&&!(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))){recargada=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{})}
+const ROL={consultora:'Consultora',ceo:'CEO / responsable',administrador:'Administrador/a'};
+const ST={abierto:'Abierto',cumplido:'Cumplido',no_cumplido:'No cumplido',descartado:'Descartado'};
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);const p=x=>String(x).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+const today=()=>day(0);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fdate=s=>s?new Date(s+'T12:00').toLocaleDateString('es-CL',{day:'numeric',month:'short'}):'Sin fecha';
+const uid=()=>{try{return crypto.randomUUID().replace(/-/g,'')}catch(e){let s='';while(s.length<32)s+=Math.random().toString(36).slice(2);return s.slice(0,32)}};
+function dist(n,mean){const b=Math.min(5,Math.floor(mean)),up=Math.round((mean-b)*n),d=[0,0,0,0,0];d[b-1]+=n-up;if(up)d[Math.min(4,b)]+=up;return d}
+const QS=['Tengo claro qué se espera de mí en este período.','En este equipo se puede decir lo que no funciona.','Los acuerdos que tomamos se cumplen.'];
+const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'];
+const CULT='Cultura y equipo';
+const etqCultura=d=>CULT+' · '+(+d.slice(8,10))+' '+MESES[+d.slice(5,7)-1];
+// Preguntas de base de Cultura y equipo (en el modo conectado vienen de la hoja Preguntas).
+const QC=[['C1','Si cometo un error o tengo una duda, puedo decirlo sin miedo a consecuencias.','Apertura'],['C2','Cuando algo sale mal, se dice tal como fue.','Honestidad'],['C3','Siento que a la empresa le importo como persona, no solo por lo que hago.','Personas'],['C4','Sé cuál es el estándar de mi trabajo y lo cumplimos como equipo.','Orden'],['C5','En el último mes, alguien propuso una mejora y se tomó en cuenta.','Mejora continua'],['C6','Puedo resolver situaciones de mi trabajo sin tener que preguntar.','Autonomía'],['C7','Cuando el equipo lo necesita, estoy dispuesto o dispuesta a dar más de lo mínimo.','Compromiso'],['C8','Sé qué estamos tratando de lograr como equipo este mes.','Propósito'],['C9','Cuando necesito ayuda de otro, sé pedirla y la recibo.','Colaboración'],['C10','Los acuerdos que tomamos se cumplen.','Seguimiento'],['C11','En una frase: ¿qué es lo que más se valora en esta empresa?','']];
+// Mis conductas: las 8 conductas de confianza de base (en el modo conectado vienen de la hoja Conductas).
+const CB=[['L1','Reconocimiento','Reconozco el buen trabajo en el momento y de forma concreta.'],['L2','Expectativas claras','Cada persona sabe qué espero de ella y cómo sabrá si lo logró.'],['L3','Autonomía','Dejo que las personas decidan cómo hacer su trabajo, sin controlar cada paso.'],['L4','Elegir el propio trabajo','Las personas pueden elegir en qué tareas o proyectos participar.'],['L5','Información compartida','Comparto a tiempo las metas, los cambios y el porqué de las decisiones.'],['L6','Cuidado de las relaciones','Me doy tiempo para conocer a las personas y cuidar la relación, no solo la tarea.'],['L7','Desarrollo integral','Apoyo el crecimiento de cada persona, en lo laboral y en lo personal.'],['L8','Vulnerabilidad','Pido ayuda, reconozco mis errores y digo cuando no sé algo.']];
+const lunesDe=s=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)};
+const masDias=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+function seedConductas(o){const bank=CB.map(([id,name,desc])=>({id,name,desc}));
+  if(o==='o2')return{bank,demo:{ceo:'e-ceo'},leaders:[{id:'e-ceo',name:'Andrés Soto',role:'ceo'}],assessments:[],commitments:[],checkins:[]};
+  const L=[{id:'d-ceo',name:'Camila Rojas',role:'ceo'},{id:'d-adm',name:'Rocío Díaz',role:'administrador'},{id:'d-adm2',name:'Tomás Vera',role:'administrador'}];
+  const ev=(p,d,v)=>({person:p.id,name:p.name,role:p.role,date:day(d),values:Object.fromEntries(bank.map((b,i)=>[b.id,v[i]]))});
+  const K=(id,p,d,behavior,what,w,when,delegate,blockStart,blockEnd)=>({id,person:p.id,name:p.name,role:p.role,date:day(d),behavior,behaviorName:bank.find(b=>b.id===behavior).name,what,with:w,when,delegate,blockStart,blockEnd,status:'activo'});
+  const P=(k,p,d,value,note)=>({commitment:k,person:p.id,week:lunesDe(day(d)),date:day(d),value,note});
+  return{bank,demo:{ceo:'d-ceo',administrador:'d-adm'},leaders:L,
+    assessments:[ev(L[0],-28,[4,3,2,2,4,4,3,2]),ev(L[1],-28,[3,2,3,2,2,5,3,4]),ev(L[2],-27,[4,4,3,3,3,3,4,2])],
+    commitments:[K('k1',L[0],-27,'L3','Dejar que coordinación resuelva los cambios de turno sin pasar por mí.','Coordinación','Cada vez que llegue una solicitud','Aprobar los cambios de turno','08:30','09:30'),
+      K('k2',L[2],-26,'L8','Contar en la reunión semanal un error mío y qué aprendí.','Equipo de sala','Reunión de los lunes','','','')],
+    checkins:[P('k1',L[0],-19,3,'Dos veces volví a aprobar yo.'),P('k1',L[0],-12,4,'Solo una vez intervine.'),P('k2',L[2],-13,3,'')]}}
+function seedCultura(){const bank=QC.map(([id,text,dim])=>({id,text,dim,type:id==='C11'?'texto':'escala'})),m=[3.4,3.1,3.8,2.9,2.6,3.2,4.1,2.7,3.0,2.8];
+  return{bank,open:null,rounds:[{k:1,label:etqCultura(day(-28)),opened:day(-28),closed:day(-28),n:8,expected:10,ids:bank.map(q=>q.id),questions:bank.map(q=>q.text),types:bank.map(q=>q.type),dims:bank.map(q=>q.dim),
+    dist:[...m.map(x=>dist(8,x)),null],comments:[...m.map(()=>null),['El compañerismo','Que siempre hay alguien que ayuda','La puntualidad','El buen trato con las familias','Hacer las cosas bien aunque nadie mire']]}]}}
+function seed(){
+  const R=(k,n,means,ab,size,label)=>({k,label:label||'Encuesta '+k,opened:day(ab),closed:day(ab+7),n,expected:size,questions:[...QS],dist:n>=MIN?means.map(m=>dist(n,m)):null});
+  const A=(id,type,text,owner,meeting,due,status,carried)=>({id,type,text,owner,meeting:day(meeting),due:due==null?null:day(due),status,carried});
+  const open=(k,n,means,ab,label)=>({k,label:label||'Encuesta '+k,opened:day(ab),token:uid(),questions:[...QS],n,counts:means.map(m=>dist(n,m))});
+  return{activeOrg:'o1',seq:100,orgs:[
+   {id:'o1',name:'Jardín Semilla',size:10,lastMeeting:day(-14),nextQuestions:[...QS],
+    items:[A('i1','acuerdo','Publicar el calendario de turnos cada viernes antes de las 16:00.','Coordinación',-42,-3,'abierto',2),
+     A('i2','acuerdo','Documentar el protocolo de ingreso de nuevas personas al equipo.','Dirección',-28,-6,'abierto',1),
+     A('i3','decision','Los cambios de turno los aprueba coordinación, sin pasar por dirección.','Coordinación',-28,-20,'cumplido',0),
+     A('i4','acuerdo','Traer a la reunión un caso real para practicar feedback.','Equipo de sala',-14,5,'abierto',0),
+     A('i5','acuerdo','Responder consultas administrativas en un máximo de 24 horas.','Administración',-28,-14,'cumplido',0),
+     A('i7','acuerdo','Preparar una inducción de dos páginas para quienes se incorporan.','Dirección',-28,-10,'no_cumplido',1)],
+    conducts:seedConductas('o1'),rounds:[R(1,7,[3.1,2.7,2.6],-35,10,'Pulso semana 1'),R(2,8,[3.4,2.9,2.9],-21,10,'Pulso semana 3')],open:open(3,4,[3.75,3.5,3.25],-7,'Pulso semana 5'),
+    // Programa de ejemplo: semana 1 hace 5 semanas, pulso cada 2 semanas e indicadores semanales.
+    start:day(-35),everyWeeks:2,goals:['Hito semana 5','Meta semana 8','Meta final'],culture:seedCultura(),
+    indicators:[
+     {id:'HORAS',name:'Horas de dirección en la operación',pain:'Dependencia de la dirección',def:'Horas de la semana dedicadas a resolver la operación, incluidas llamadas y mensajes fuera de horario.',unit:'horas/semana',reporter:'ceo',day:'Viernes',base:'60',hito:'50',meta:'45',metaFinal:'35',missing:'Semana vacía (no cero)',type:'numero',options:[]},
+     {id:'INC',name:'Incidentes de turnos',pain:'Coordinación de turnos',def:'Cada caso de turno sin cubrir o cambio sin aviso.',unit:'n.º de eventos/semana',reporter:'administrador',day:'Viernes al cierre',base:'9',hito:'6',meta:'4',metaFinal:'2',missing:'Semana vacía (no cero)',type:'conteo',options:['Turno sin cubrir','Cambio sin aviso']},
+     {id:'SATISF',name:'Satisfacción de familias',pain:'Atención a familias',def:'Promedio de la encuesta a familias (1 a 5) y cuántas respondieron. Con menos de 10 respuestas se marca «muestra baja».',unit:'promedio 1–5 + n',reporter:'ceo',day:'Viernes',base:'Semana 1',hito:'Comparar con semana 1',meta:'+0.3 vs línea base',metaFinal:'4.5',missing:'Semana vacía (no cero)',type:'promedio',options:[],threshold:10},
+     {id:'PULSO_CLARIDAD',name:'Pulso: claridad del rol',pain:'Comunicación del equipo',def:'Pregunta del pulso anónimo.',unit:'promedio 1–5',reporter:'equipo',day:'Viernes',base:'Semana 1',hito:'Comparar con semana 1',meta:'Tendencia al alza',metaFinal:'Definir más adelante',missing:'Período sin resultado',type:'pulso',options:[],question:QS[0]}],
+    records:[...[62,58,57,52,49].map((v,i)=>({ind:'HORAS',week:i+1,value:v,by:'Camila Rojas'})),
+     ...[[1,[5,4]],[2,[4,3]],[4,[3,3]],[5,[3,2]]].map(([w,d])=>({ind:'INC',week:w,value:d[0]+d[1],detail:d,by:'Rocío Díaz'})),
+     ...[[1,3.9,12],[2,4,9],[3,4.1,14],[5,4.3,11]].map(([w,v,n])=>({ind:'SATISF',week:w,value:v,n,by:'Camila Rojas'}))]},
+   {id:'o2',name:'Cola Alegre',size:6,lastMeeting:day(-10),nextQuestions:[...QS],
+    items:[A('j1','acuerdo','Cerrar la caja con el mismo procedimiento en ambas sucursales.','Administración',-24,-2,'abierto',1),
+     A('j2','decision','Compras define los pedidos a proveedores de la semana.','Compras',-24,-15,'cumplido',0),
+     A('j3','acuerdo','Actualizar el inventario de alimentos cada lunes.','Bodega',-10,4,'abierto',0)],
+    conducts:seedConductas('o2'),rounds:[R(1,5,[3.2,2.6,2.4],-38,6),R(2,3,[3.3,3,2.7],-24,6)],open:open(3,2,[3.5,3,3],-2),start:null,everyWeeks:0,goals:[],indicators:[],records:[]}
+  ]};
+}
+// Modo demo: datos ficticios solo en este teléfono (KEY). Modo conectado: copia local del servidor (CACHE) y cola de cambios (COLA).
+const API=window.PF_API_URL||'',KEY='pf-demo-v3',SES='pf-sesion-v1',CACHE='pf-cache-v2',COLA='pf-cola-v2';
+const leerLS=(k,d)=>{try{const r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}};
+const guardarLS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+// Versión 1: sus datos tienen otra forma y su cola usa acciones que ya no existen.
+['punto-fluencia-prototipo-v1','pf-cache-v1','pf-cola-v1','pf-demo-v2'].forEach(k=>guardarLS(k,null));
+let sesion=leerLS(SES,null),cola=leerLS(COLA,[]);
+const modo=()=>!sesion?'login':sesion.demo?'demo':'live',live=()=>modo()==='live';
+function load(){if(modo()==='demo')return leerLS(KEY,null)||seed();return live()?leerLS(CACHE,null):null}
+function save(){if(modo()==='demo')guardarLS(KEY,S);else if(live())guardarLS(CACHE,S)}
+let S=load();
+// Datos de demo de una versión anterior: agrega los ejemplos de Mis conductas.
+if(modo()==='demo'&&S&&S.orgs.some(o=>!o.conducts)){S.orgs.forEach(o=>{if(!o.conducts)o.conducts=seedConductas(o.id)});save()}
+const ui={evalDraft:{},evalNueva:false,condErr:{},cmpDraft:null,cmpOpen:false,pracWeek:null,pracDraft:null,cultSel:null,cultErr:'',confirmCloseC:false,repWeek:{},repErr:{},repOpen:false,me:'consultora',tab:'resumen',filter:'todos',confirmReset:false,confirmClose:false,preview:false,formErr:'',pulseErr:'',cfgErr:'',exportText:null,exportName:'',confirmLogout:false,loginErr:'',loginCode:'',loginBusy:false};
+function yoUI(){if(live()&&S&&S.yo)ui.me=S.yo.rol==='consultora'?'consultora':(S.yo.rol==='administrador'?'adm:':'ceo:')+((S.orgs[0]||{}).id||'')}
+yoUI();
+const role=()=>ui.me==='consultora'?'consultora':ui.me.startsWith('adm:')?'administrador':'ceo';
+const isC=()=>role()==='consultora';
+const org=()=>isC()?(S.orgs.find(o=>o.id===S.activeOrg)||S.orgs[0]):S.orgs.find(o=>o.id===ui.me.split(':')[1])||S.orgs[0];
+// Reunión ya no es pestaña: se abre desde Acuerdos (vistas EXTRA), para dejar lugar a Indicadores.
+const TABS={consultora:[['resumen','Resumen'],['panel','Cliente'],['indicadores','Indicadores'],['encuesta','Pulso'],['cultura','Cultura'],['acuerdos','Acuerdos']],ceo:[['panel','Resultados'],['indicadores','Indicadores'],['encuesta','Pulso'],['cultura','Cultura'],['conductas','Conductas'],['acuerdos','Acuerdos']],administrador:[['reportar','Reportar'],['conductas','Mis conductas']]};
+const EXTRA={consultora:['reunion','conductas'],ceo:[],administrador:[]};
+const stale=i=>i.status==='abierto'&&(i.carried>0||(i.due&&i.due<today()));
+const lastR=o=>o.rounds[o.rounds.length-1];
+const avg=d=>{const n=d.reduce((a,b)=>a+b,0);return n?d.reduce((a,c,i)=>a+c*(i+1),0)/n:0};
+const general=r=>r&&r.dist&&r.dist.length?r.dist.reduce((a,d)=>a+avg(d),0)/r.dist.length:null;
+const f1=x=>x.toFixed(1).replace('.',',');
+const pct=(n,t)=>t?Math.round(n/t*100)+'%':null;
+// El QR lleva a la encuesta del sitio web; el enlace va tras «#» para que no quede en registros del sitio.
+const WEB=window.PF_WEB_URL||'';
+const urlDe=t=>WEB?WEB+'encuesta.html#r='+encodeURIComponent(t):(API||'https://script.google.com/macros/s/demo/exec')+'?r='+encodeURIComponent(t);
+const surveyUrl=o=>urlDe(o.open.token);
+function counts(o){const c={cumplido:0,al_dia:0,arrastrado:0,no_cumplido:0};o.items.forEach(i=>{if(i.status==='cumplido')c.cumplido++;else if(i.status==='no_cumplido')c.no_cumplido++;else if(i.status==='abierto')stale(i)?c.arrastrado++:c.al_dia++});return c}
+function statusBar(o){const c=counts(o),t=c.cumplido+c.al_dia+c.arrastrado+c.no_cumplido,seg=[['Cumplidos',c.cumplido,'var(--good)'],['Abiertos al día',c.al_dia,'var(--neutral-mark)'],['Se arrastran',c.arrastrado,'var(--warn-mark)'],['No cumplidos',c.no_cumplido,'var(--bad)']];
+  return`<div class="stack" role="img" aria-label="${seg.map(s=>s[0]+': '+s[1]).join(', ')}">${seg.filter(s=>s[1]).map(s=>`<i title="${s[0]}: ${s[1]}" style="flex:${s[1]} 0 0;background:${s[2]}"></i>`).join('')}</div><div class="legend">${seg.map(s=>`<span><i class="dot" style="background:${s[2]}"></i>${s[0]} <b>${s[1]}</b></span>`).join('')}</div>`+(t?'':'<p class="empty">Aún no hay acuerdos.</p>')}
+function head(o,title,lede){const pick=isC()&&S.orgs.length>1?`<label class="picker" for="pick-org">Cliente <select id="pick-org">${S.orgs.map(x=>`<option value="${x.id}" ${x.id===o.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:`<span class="eyebrow">${esc(o.name)}</span>`;
+  return`<div class="head">${pick}<h1>${title}</h1>${lede?`<p class="lede">${lede}</p>`:''}</div>`}
+function itemCard(o,i){const can=isC(),late=i.status==='abierto'&&i.due&&i.due<today();
+  return`<article class="item ${stale(i)?'stale':''}"><div class="meta"><span class="chip">${i.type==='decision'?'Decisión':'Acuerdo'}</span>${i.carried&&i.status==='abierto'?`<span class="chip warn">Se arrastra hace ${i.carried} ${i.carried===1?'reunión':'reuniones'}</span>`:''}${late?'<span class="chip bad">Vencido</span>':''}</div><p class="txt">${esc(i.text)}</p><div class="meta"><span>${esc(i.owner||'Sin responsable')}</span><span>Compromiso: ${fdate(i.due)}</span></div>${can?`<label class="field" for="st-${i.id}">Estado<select id="st-${i.id}" data-status="${i.id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${k===i.status?'selected':''}>${v}</option>`).join('')}</select></label>`:`<div class="meta"><span class="chip ${i.status==='cumplido'?'good':i.status==='no_cumplido'?'bad':''}">${ST[i.status]}</span></div>`}</article>`}
+function addForm(){return`<details class="panel" ${ui.formErr?'open':''}><summary>Agregar decisión o acuerdo</summary><form id="add" class="section" novalidate>
+  <div class="warnbox">No incluyas nombres de niños, datos de familias, salud ni información personal.</div>
+  <div class="grid2"><label class="field" for="f-type">Tipo<select id="f-type"><option value="acuerdo">Acuerdo</option><option value="decision">Decisión</option></select></label>
+  <label class="field" for="f-owner">Responsable (área o cargo)<input type="text" id="f-owner" maxlength="80" placeholder="Por ejemplo: Coordinación"></label></div>
+  <label class="field" for="f-text">Descripción<textarea id="f-text" maxlength="240" placeholder="Qué se hará o qué se decidió"></textarea></label>
+  <label class="field" for="f-due">Fecha de compromiso<input type="date" id="f-due" value="${day(14)}"></label>
+  ${ui.formErr?`<p class="err">${esc(ui.formErr)}</p>`:''}<div class="row"><button class="btn" type="submit">Guardar</button></div></form></details>`}
+function scores(r){if(!r)return'<p class="empty">Todavía no hay encuestas cerradas.</p>';
+  if(r.n<MIN)return`<p class="empty"><strong>Sin respuestas suficientes.</strong> ${esc(r.label)} tuvo ${r.n} de ${MIN} respuestas mínimas, así que no se guardaron resultados.</p>`;
+  if(!r.dist)return`<p class="empty">${esc(r.label)} cerrada. Resultados pendientes de sincronizar.</p>`;
+  const p=pct(r.n,r.expected);
+  return`<div class="list">${r.questions.map((q,i)=>{const a=avg(r.dist[i]);return`<div class="score"><div class="l"><span>${esc(q)}</span><b>${f1(a)}</b></div><div class="meter"><i style="width:${(a-1)/4*100}%"></i></div></div>`}).join('')}</div><p class="meta">${esc(r.label)} · cerrada el ${fdate(r.closed)} · ${r.n} respuestas${p?` (${p} del equipo)`:''} · escala de 1 a 5</p>`}
+function trend(o){const P=o.rounds.slice(-8);if(!P.length)return'<p class="empty">La tendencia aparecerá con la primera encuesta cerrada.</p>';
+  const Q=[];P.forEach(p=>p.questions.forEach(q=>{if(!Q.includes(q))Q.push(q)}));
+  const W=320,H=112,L=26,R=30,T=12,B=24,x=i=>P.length===1?(L+W-R)/2:L+i*(W-L-R)/(P.length-1),y=v=>T+(5-v)*(H-T-B)/4;
+  const charts=Q.map(q=>{const pts=P.map((p,i)=>{const j=p.questions.indexOf(q);return{i,p,asked:j>=0,v:j>=0&&p.dist?avg(p.dist[j]):null}});let d='',pen=false;pts.forEach(pt=>{if(pt.v==null){pen=false;return}d+=`${pen?'L':'M'}${x(pt.i).toFixed(1)} ${y(pt.v).toFixed(1)} `;pen=true});const last=[...pts].reverse().find(p=>p.v!=null);
+    return`<figure><figcaption>${esc(q)}</figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(q)}: ${pts.map(p=>p.p.label+' '+(!p.asked?'no se preguntó':p.v==null?'sin respuestas suficientes':f1(p.v))).join(', ')}">
+    ${[1,3,5].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')}
+    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${pts.map(p=>`<text x="${x(p.i)}" y="${H-6}" text-anchor="middle">E${p.p.k}</text>${p.v!=null?`<circle cx="${x(p.i)}" cy="${y(p.v)}" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"><title>${esc(p.p.label)}: ${f1(p.v)} (${p.p.n} respuestas)</title></circle>`:p.asked?`<circle cx="${x(p.i)}" cy="${y(3)}" r="4" fill="var(--surface)" stroke="var(--neutral-mark)" stroke-width="1.5"><title>${esc(p.p.label)}: sin respuestas suficientes (${p.p.n})</title></circle>`:''}`).join('')}
+    ${last?`<text class="val" x="${x(last.i)+9}" y="${y(last.v)+4}">${f1(last.v)}</text>`:''}</svg></figure>`}).join('');
+  const table=`<details><summary>Ver como tabla</summary><div class="tablewrap"><table><thead><tr><th class="wrapcell">Pregunta</th>${P.map(p=>`<th>E${p.k}</th>`).join('')}</tr></thead><tbody>${Q.map(q=>`<tr><td class="wrapcell">${esc(q)}</td>${P.map(p=>{const j=p.questions.indexOf(q);return`<td>${j<0?'—':p.dist?f1(avg(p.dist[j])):'Sin datos'}</td>`}).join('')}</tr>`).join('')}<tr><td class="wrapcell">Respuestas</td>${P.map(p=>`<td>${p.n}</td>`).join('')}</tr></tbody></table></div></details>`;
+  return`<div class="trend">${charts}</div>${table}<p class="meta">E1, E2… son las encuestas. Un círculo vacío marca una encuesta con menos de ${MIN} respuestas.</p>`}
+function exportPanel(o){return`<section class="panel"><h2>Exportar</h2><p class="lede">Las encuestas se exportan solo sumadas. Nunca incluyen respuestas individuales.</p><div class="row">${o?`<button class="btn ghost" data-act="exportItems">Acuerdos (CSV)</button><button class="btn ghost" data-act="exportPulse">Resultados de encuestas (CSV)</button>`:`<button class="btn ghost" data-act="exportAll">Consolidado de clientes (CSV)</button>`}</div>${ui.exportText!==null?`<label class="field" for="csv">${esc(ui.exportName)}: copia el contenido<textarea id="csv" readonly rows="6">${esc(ui.exportText)}</textarea></label><div class="row"><button class="btn small ghost" data-act="copyCsv">Copiar</button></div>`:''}</section>`}
+
+// ---------- Vistas ----------
+function vResumen(){const O=S.orgs,abiertas=O.filter(o=>o.open).length,arr=O.reduce((a,o)=>a+counts(o).arrastrado,0);
+  const ps=O.map(o=>lastR(o)).filter(r=>r&&r.expected).map(r=>r.n/r.expected),pm=ps.length?Math.round(ps.reduce((a,b)=>a+b,0)/ps.length*100)+'%':'—';
+  const Q=[];O.forEach(o=>{const r=lastR(o);if(r&&r.dist)r.questions.forEach(q=>{if(!Q.includes(q))Q.push(q)})});
+  return`<div class="head"><span class="eyebrow">Consultora</span><h1>Consolidado de clientes</h1><p class="lede">Lo que va pasando en todas las cuentas. Cada cliente ve solo lo suyo.</p></div>
+  <section class="panel"><div class="stats"><div class="stat"><span class="big">${O.length}</span><small>${O.length===1?'cliente':'clientes'}</small></div><div class="stat"><span class="big">${abiertas}</span><small>${abiertas===1?'encuesta abierta':'encuestas abiertas'}</small></div><div class="stat"><span class="big">${pm}</span><small>participación promedio en la última encuesta</small></div><div class="stat"><span class="big">${arr}</span><small>acuerdos se arrastran</small></div></div></section>
+  <section class="section"><h2>Cuentas</h2><div class="list">${O.length?O.map(o=>{const c=counts(o),r=lastR(o),g=general(r);
+    return`<article class="panel client"><div class="row between"><h2>${esc(o.name)}</h2><span class="chip ${c.arrastrado?'warn':'good'}">${c.arrastrado} se ${c.arrastrado===1?'arrastra':'arrastran'}</span></div>
+    <div class="stats"><div class="stat"><span class="big">${g==null?'—':f1(g)}</span><small>${r?(g==null?`${esc(r.label)}: sin respuestas suficientes`:`promedio de ${esc(r.label)}`):'sin encuestas cerradas'}</small></div><div class="stat"><span class="big">${r?pct(r.n,r.expected)||r.n:'—'}</span><small>participación</small></div></div>
+    <p class="meta">${o.open?`<span class="chip acc">${esc(o.open.label)} abierta · ${o.open.n}${o.size?' de '+o.size:''}</span>`:'<span class="chip">Sin encuesta abierta</span>'}<span>Última reunión: ${fdate(o.lastMeeting)}</span>${(()=>{const L=inds(o).filter(i=>i.type!=='pulso'),w=semanaActual(o);if(!L.length||!(w>=1))return'';const ok=L.filter(i=>recs(o).some(r=>r.ind===i.id&&r.week===w)).length;return`<span class="chip ${ok===L.length?'good':'warn'}">Indicadores semana ${w}: ${ok} de ${L.length}</span>`})()}</p>${statusBar(o)}<div class="row"><button class="btn small" data-act="openOrg" data-v="${o.id}">Abrir cliente</button></div></article>`}).join(''):'<p class="empty">Aún no hay cuentas. Créalas en la planilla con «Agregar cuenta».</p>'}</div></section>
+  ${Q.length?`<section class="panel"><h2>Comparar la última encuesta</h2><div class="tablewrap"><table><thead><tr><th class="wrapcell">Pregunta</th>${O.map(o=>`<th>${esc(o.name)}</th>`).join('')}</tr></thead><tbody>${Q.map(q=>`<tr><td class="wrapcell">${esc(q)}</td>${O.map(o=>{const r=lastR(o),j=r?r.questions.indexOf(q):-1;return`<td>${r&&r.dist&&j>=0?f1(avg(r.dist[j])):'—'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div><p class="meta">Promedios de 1 a 5. «—»: no se preguntó o hubo menos de ${MIN} respuestas.</p></section>`:''}
+  ${exportPanel(null)}`}
+function vPanel(){const o=org(),c=counts(o),r=lastR(o),g=general(r),stL=o.items.filter(stale).sort((a,b)=>b.carried-a.carried);
+  return`${head(o,'Resultados')}${isC()?`<div class="row"><button class="btn ghost" data-act="tab" data-v="conductas">Mis conductas de los líderes</button></div>`:''}
+  <section class="panel"><div class="stats"><div class="stat"><span class="big">${g==null?'—':f1(g)}</span><small>promedio de la última encuesta</small></div><div class="stat"><span class="big">${r?pct(r.n,r.expected)||r.n:'—'}</span><small>participación${r?` (${r.n}${r.expected?' de '+r.expected:''})`:''}</small></div><div class="stat"><span class="big">${c.arrastrado}</span><small>acuerdos se arrastran</small></div><div class="stat"><span class="big">${c.cumplido}</span><small>cumplidos</small></div></div>${statusBar(o)}</section>
+  ${o.open?`<p class="meta"><span class="chip acc">${esc(o.open.label)} abierta</span><span>${o.open.n}${o.size?' de '+o.size:''} respuestas hasta ahora. Los resultados aparecen al cerrarla.</span></p>`:''}
+  <section class="panel"><h2>Última encuesta</h2>${scores(r)}</section>
+  <section class="panel"><h2>Tendencia</h2>${trend(o)}<p class="privacy">Solo se muestran promedios de encuestas cerradas con al menos ${MIN} respuestas. No existe una vista por persona.</p></section>
+  <section class="section"><h2>Lo que se arrastra</h2><div class="list">${stL.length?stL.map(i=>itemCard(o,i)).join(''):'<p class="empty">Nada se arrastra por ahora.</p>'}</div></section>
+  ${isC()?exportPanel(o):''}`}
+function vAcuerdos(){const o=org(),F=[['todos','Todos'],['arrastrados','Se arrastran'],['abiertos','Abiertos'],['cerrados','Cerrados']];
+  const list=o.items.filter(i=>ui.filter==='todos'||(ui.filter==='arrastrados'&&stale(i))||(ui.filter==='abiertos'&&i.status==='abierto')||(ui.filter==='cerrados'&&i.status!=='abierto'));
+  return`${head(o,'Decisiones y acuerdos',isC()?'Un solo registro, para que nadie dude dónde anotar.':'Solo lectura. La consultora mantiene este registro.')}${isC()?`<div class="row"><button class="btn ghost" data-act="tab" data-v="reunion">Abrir modo reunión</button></div>`+addForm():''}<div class="filters">${F.map(([k,v])=>`<button class="filter" data-act="filter" data-v="${k}" aria-pressed="${ui.filter===k}">${v}</button>`).join('')}</div><div class="list">${list.length?list.map(i=>itemCard(o,i)).join(''):'<p class="empty">No hay registros con este filtro.</p>'}</div>`}
+function vReunion(){const o=org(),st=o.items.filter(stale).sort((a,b)=>b.carried-a.carried),rest=o.items.filter(i=>i.status==='abierto'&&!stale(i));
+  return`<div class="row"><button class="btn small ghost" data-act="tab" data-v="acuerdos">← Volver a Acuerdos</button></div>${head(o,'Modo reunión','Última reunión: '+fdate(o.lastMeeting))}
+  <section class="panel"><h2>Última encuesta</h2>${scores(lastR(o))}</section>
+  <section class="section"><h2>Revisar primero (${st.length})</h2><div class="list">${st.length?st.map(i=>itemCard(o,i)).join(''):'<p class="empty">Nada se arrastra. Pueden pasar al tema central.</p>'}</div></section>
+  ${rest.length?`<section class="section"><h2>Abiertos al día (${rest.length})</h2><div class="list">${rest.map(i=>itemCard(o,i)).join('')}</div></section>`:''}
+  ${addForm()}
+  <section class="panel"><h2>Terminar la reunión</h2><p class="lede">Los acuerdos abiertos con fecha vencida sumarán una reunión de arrastre.</p><div class="row"><button class="btn" data-act="closeMeeting">Cerrar reunión</button></div></section>`}
+function qrSvg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:4,scalable:true,title:'Código QR para responder la encuesta'})}catch(e){return'<p class="empty">No se pudo dibujar el QR. Comparte el enlace.</p>'}}
+function previewForm(p){return`<form id="pulse" class="panel preview" novalidate><span class="eyebrow">Vista previa · así lo ve el equipo</span><h2>Encuesta anónima del equipo</h2><p class="lede">No pedimos tu nombre ni guardamos datos de tu teléfono.</p>${p.questions.map((q,i)=>`<fieldset class="q"><legend>${esc(q)}</legend><div class="scale">${[1,2,3,4,5].map(v=>`<label><input type="radio" name="q${i}" id="q${i}-${v}" value="${v}" aria-label="${v}"><span>${v}</span></label>`).join('')}</div><div class="ends"><span>Nada</span><span>Totalmente</span></div></fieldset>`).join('')}${ui.pulseErr?`<p class="err">${esc(ui.pulseErr)}</p>`:''}<div class="row"><button class="btn" type="submit">Enviar respuesta</button><button class="btn ghost" type="button" data-act="preview">Cancelar</button></div></form>`}
+const nombreEncuesta=(o,k,date)=>{const w=semanaDe(o.start,date);return w==null?'Encuesta '+k:w>=1?'Pulso semana '+w:'Pulso previo al programa'};
+function vEncuesta(){const o=org(),p=o.open,r=lastR(o),nextK=(r?r.k:0)+1;let main;
+  if(p){const url=surveyUrl(o),falta=MIN-p.n;
+    main=`<section class="panel"><div class="row between"><h2>${esc(p.label)} abierta</h2><span class="meta">Desde el ${fdate(p.opened)}</span></div>
+    <div class="qr">${qrSvg(url)}</div>
+    <p class="lede">Muestra este código al equipo o comparte el enlace. Cada persona responde desde su teléfono, sin nombre, sin código y sin instalar nada.</p>
+    ${live()?'':'<p class="warnbox">Modo demo: este QR es de ejemplo y no recibe respuestas. Usa «Probar como integrante».</p>'}
+    <div class="row center"><button class="btn" data-act="share">Compartir enlace</button><button class="btn ghost" data-act="copyLink">Copiar enlace</button>${live()?'':`<button class="btn ghost" data-act="preview">Probar como integrante</button>`}</div>
+    <p class="link">${esc(url)}</p></section>
+    ${ui.preview&&!live()?previewForm(p):''}
+    <section class="panel"><h2>Participación</h2><div class="stat"><span class="big">${p.n}${o.size?'/'+o.size:''}</span><small>respuestas recibidas${live()?' · se actualiza sola cada 15 segundos':''}</small></div>${o.size?`<div class="meter"><i style="width:${Math.min(100,p.n/o.size*100)}%"></i></div>`:''}
+    <p class="lede">Los resultados aparecen al cerrar la encuesta, para que nadie deduzca una respuesta comparando antes y después. ${falta>0?`${falta===1?'Falta 1 respuesta':'Faltan '+falta+' respuestas'} para el mínimo de ${MIN}.`:'Ya se alcanzó el mínimo.'}</p>
+    ${ui.confirmClose?`<div class="confirm"><p><strong>¿Cerrar ${esc(p.label)}?</strong> El QR dejará de funcionar y los resultados quedarán guardados en la nube para la consultora.${p.n<MIN?` Con ${p.n} de ${MIN} respuestas mínimas no se guardarán resultados, solo la participación.`:''}</p><div class="row"><button class="btn" data-act="closeSurveyYes">Sí, cerrar y enviar</button><button class="btn ghost" data-act="closeSurveyNo">Cancelar</button></div></div>`:`<div class="row"><button class="btn" data-act="closeSurvey">Cerrar encuesta y enviar resultados</button></div>`}</section>`}
+  else main=`<section class="panel"><h2>No hay una encuesta abierta</h2><p class="lede">Al entregar la encuesta se genera un QR nuevo para el equipo. Se responde en menos de un minuto.</p><ol class="qs">${o.nextQuestions.map(q=>`<li>${esc(q)}</li>`).join('')}</ol><p class="meta">${o.size?`Se esperan ${o.size} respuestas.`:'La consultora aún no define el tamaño del equipo.'}${isC()?'':' Las preguntas las define la consultora.'}</p>${proximoPulso(o)}<div class="row"><button class="btn" data-act="openSurvey" ${o.nextQuestions.length?'':'disabled'}>Entregar ${esc(nombreEncuesta(o,nextK,today()).replace(/^Encuesta/,'encuesta').replace(/^Pulso/,'pulso'))}</button></div></section>`;
+  const hist=o.rounds.length?`<details class="panel"><summary>Historial (${o.rounds.length})</summary><div class="tablewrap"><table><thead><tr><th>Encuesta</th><th>Apertura</th><th>Cierre</th><th>Respuestas</th></tr></thead><tbody>${o.rounds.slice().reverse().map(x=>`<tr><td>${esc(x.label)}</td><td>${fdate(x.opened)}</td><td>${fdate(x.closed)}</td><td>${x.n}${x.expected?' de '+x.expected:''}</td></tr>`).join('')}</tbody></table></div></details>`:'';
+  const cfg=isC()?`<details class="panel" ${ui.cfgErr?'open':''}><summary>Preguntas y tamaño del equipo</summary><form id="cfg" class="section" novalidate><p class="lede">Se usan desde la próxima encuesta. Escala de 1 (nada) a 5 (totalmente). Hasta ${MAXQ} preguntas.</p>${Array.from({length:MAXQ},(_,i)=>`<label class="field" for="cfg-${i}">Pregunta ${i+1}${i>0?' (opcional)':''}<input type="text" id="cfg-${i}" maxlength="140" value="${esc(o.nextQuestions[i]||'')}"></label>`).join('')}<label class="field" for="cfg-size">Personas que responderán<input type="number" id="cfg-size" min="0" max="5000" inputmode="numeric" value="${o.size||''}"></label><p class="meta">Se usa para calcular la participación y como tope de respuestas, ya que nadie se identifica.</p>${ui.cfgErr?`<p class="err">${esc(ui.cfgErr)}</p>`:''}<div class="row"><button class="btn small" type="submit">Guardar</button></div></form></details>`:'';
+  return`${head(o,'Encuesta del equipo')}${main}<section class="panel"><h2>Último resultado</h2>${scores(r)}</section>${hist}${cfg}`}
+// ---------- Cultura y equipo: encuesta anónima que la consultora abre en fechas clave ----------
+const corta=l=>String(l).replace(/^Cultura y equipo · /,'');
+const cult=o=>o.culture||{bank:[],open:null,rounds:[]};
+function vCultura(){const o=org(),cu=cult(o),p=cu.open,R=cu.rounds;let main;
+  if(p){const url=urlDe(p.token),falta=MIN-p.n;
+    main=`<section class="panel"><div class="row between"><h2>${esc(p.label)} abierta</h2><span class="meta">Desde el ${fdate(p.opened)}</span></div>
+    <div class="qr">${qrSvg(url)}</div>
+    <p class="lede">Muestra este código al equipo. Cada persona responde desde su teléfono, sin nombre y sin código. ${p.questions.length} preguntas${p.types.includes('texto')?', una de ellas de texto libre y opcional':''}.</p>
+    ${live()?'':'<p class="warnbox">Modo demo: este QR es de ejemplo y no recibe respuestas.</p>'}
+    <div class="row center"><button class="btn" data-act="shareC">Compartir enlace</button><button class="btn ghost" data-act="copyLinkC">Copiar enlace</button></div>
+    <p class="link">${esc(url)}</p></section>
+    <section class="panel"><h2>Participación</h2><div class="stat"><span class="big">${p.n}${o.size?'/'+o.size:''}</span><small>respuestas recibidas${live()?' · se actualiza sola cada 15 segundos':''}</small></div>${o.size?`<div class="meter"><i style="width:${Math.min(100,p.n/o.size*100)}%"></i></div>`:''}
+    <p class="lede">Los resultados aparecen al cerrarla. ${falta>0?`${falta===1?'Falta 1 respuesta':'Faltan '+falta+' respuestas'} para el mínimo de ${MIN}.`:'Ya se alcanzó el mínimo.'}</p>
+    ${isC()?(ui.confirmCloseC?`<div class="confirm"><p><strong>¿Cerrar ${esc(p.label)}?</strong> El QR dejará de funcionar.${p.n<MIN?` Con ${p.n} de ${MIN} respuestas mínimas no se guardarán resultados ni comentarios.`:` Los comentarios se guardan solo si hay al menos ${MIN}.`}</p><div class="row"><button class="btn" data-act="closeCultYes">Sí, cerrar</button><button class="btn ghost" data-act="closeCultNo">Cancelar</button></div></div>`:`<div class="row"><button class="btn" data-act="closeCult">Cerrar Cultura y equipo</button></div>`):'<p class="meta">La consultora la cierra cuando termina la aplicación.</p>'}</section>`}
+  else if(isC()){const B=cu.bank||[];
+    main=B.length?`<form id="cult" class="panel" novalidate><h2>Abrir una aplicación</h2><p class="lede">Elige las preguntas de esta aplicación. Las preguntas vienen de la hoja Preguntas de la planilla.</p>
+    <div class="checks">${B.map((q,i)=>`<label><input type="checkbox" name="cq" value="${esc(q.id)}" checked><span>${i+1}. ${esc(q.text)}<small>${q.type==='texto'?'Texto libre, opcional':esc(q.dim||'Escala de 1 a 5')}</small></span></label>`).join('')}</div>
+    ${ui.cultErr?`<p class="err">${esc(ui.cultErr)}</p>`:''}<p class="meta">${o.size?`Se esperan ${o.size} respuestas.`:'Define el tamaño del equipo en la pestaña Pulso.'} Se puede tener abierta junto con el pulso.</p><div class="row"><button class="btn" type="submit">Abrir Cultura y equipo</button></div></form>`
+    :`<section class="panel"><h2>Sin preguntas</h2><p class="lede">Carga las preguntas en la planilla: menú Punto de fluencia → Cargar preguntas de Cultura y equipo.</p></section>`}
+  else main=`<section class="panel"><h2>No hay una aplicación abierta</h2><p class="lede">La consultora la abre en las fechas acordadas. Cuando esté abierta, aquí verás el QR para mostrarlo al equipo.</p></section>`;
+  const sel=R.length?R[Math.min(ui.cultSel==null?R.length-1:ui.cultSel,R.length-1)]:null;
+  return`${head(o,CULT,'Encuesta anónima sobre cómo se vive el trabajo en el equipo. Escala de 1 (muy en desacuerdo) a 5 (muy de acuerdo).')}${main}
+  ${sel?`<section class="panel"><div class="row between"><h2>Resultados</h2>${R.length>1?`<label class="picker" for="cult-sel">Aplicación <select id="cult-sel">${R.map((r,i)=>`<option value="${i}" ${r===sel?'selected':''}>${esc(corta(r.label))}</option>`).join('')}</select></label>`:''}</div>${resCultura(sel)}</section>
+  ${R.length>1?`<section class="panel"><h2>Comparar aplicaciones</h2>${compCultura(R)}</section>`:''}`:'<p class="empty">Todavía no hay aplicaciones cerradas.</p>'}
+  <p class="privacy">Solo se muestran promedios con al menos ${MIN} respuestas, y comentarios cuando hay al menos ${MIN}, en orden aleatorio y sin fecha. No existe una vista por persona.</p>
+  ${isC()&&R.length?`<section class="panel"><h2>Exportar</h2><div class="row"><button class="btn ghost" data-act="exportPulse">Resultados de encuestas (CSV)</button><button class="btn ghost" data-act="exportCom">Comentarios (CSV)</button></div>${ui.exportText!==null?`<label class="field" for="csv">${esc(ui.exportName)}: copia el contenido<textarea id="csv" readonly rows="6">${esc(ui.exportText)}</textarea></label><div class="row"><button class="btn small ghost" data-act="copyCsv">Copiar</button></div>`:''}</section>`:''}`}
+function resCultura(r){
+  if(r.n<MIN)return`<p class="empty"><strong>Sin respuestas suficientes.</strong> ${esc(r.label)} tuvo ${r.n} de ${MIN} respuestas mínimas, así que no se guardaron resultados.</p>`;
+  if(!r.dist)return`<p class="empty">${esc(r.label)} cerrada. Resultados pendientes de sincronizar.</p>`;
+  const p=pct(r.n,r.expected);
+  return`<div class="list">${r.questions.map((q,i)=>{if(r.types[i]==='texto'){const c=(r.comments||[])[i]||[];
+      return`<div class="score"><span class="dim">Texto libre</span><div class="l"><span>${esc(q)}</span></div>${c.length?`<ul class="comentarios">${c.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:`<p class="empty">Menos de ${MIN} comentarios: no se guardaron.</p>`}</div>`}
+    const a=avg(r.dist[i]);return`<div class="score">${r.dims[i]?`<span class="dim">${esc(r.dims[i])}</span>`:''}<div class="l"><span>${esc(q)}</span><b>${f1(a)}</b></div><div class="meter"><i style="width:${(a-1)/4*100}%"></i></div></div>`}).join('')}</div>
+  <p class="meta">${esc(r.label)} · cerrada el ${fdate(r.closed)} · ${r.n} respuestas${p?` (${p} del equipo)`:''} · escala de 1 a 5</p>`}
+// Una fila por pregunta (por su id: si se corrige la redacción, la serie sigue) y una columna por aplicación.
+function compCultura(R){const P=[];R.forEach(r=>r.ids.forEach((id,i)=>{if(r.types[i]==='escala'&&!P.some(p=>p.id===id))P.push({id,text:r.questions[i],dim:r.dims[i]})}));
+  const val=(r,id)=>{const i=r.ids.indexOf(id);return i<0?null:r.dist?avg(r.dist[i]):undefined};
+  const celda=(r,id)=>{const v=val(r,id);return v===null?'<span title="No se preguntó">—</span>':v===undefined?'Sin datos':f1(v)};
+  const a=R[0],b=R[R.length-1];
+  return`<div class="tablewrap"><table><thead><tr><th class="wrapcell">Pregunta</th>${R.map(r=>`<th>${esc(corta(r.label))}</th>`).join('')}<th>Cambio</th></tr></thead><tbody>${P.map(p=>{const x=val(a,p.id),y=val(b,p.id),d=x!=null&&y!=null?y-x:null;
+    return`<tr><td class="wrapcell">${p.dim?`<span class="dim">${esc(p.dim)}</span><br>`:''}${esc(p.text)}</td>${R.map(r=>`<td>${celda(r,p.id)}</td>`).join('')}<td>${d==null?'':(d>0?'+':d<0?'−':'')+f1(Math.abs(d))}</td></tr>`}).join('')}
+    <tr><td class="wrapcell">Respuestas</td>${R.map(r=>`<td>${r.n}${r.expected?' de '+r.expected:''}</td>`).join('')}<td></td></tr></tbody></table></div>
+  <p class="meta">Promedios de 1 a 5. «—»: no se preguntó en esa aplicación. «Sin datos»: menos de ${MIN} respuestas. Cambio: de la primera a la última aplicación.</p>`}
+// En el navegador, invita a instalarla antes de entrar: en iPhone, la versión agregada a la pantalla de inicio no comparte la sesión con Safari.
+function vInstalar(){if(INSTALADA)return'';
+  if(pedirInstalar)return`<section class="panel"><h2>Instala la app</h2><p class="lede">Queda un ícono en tu pantalla de inicio y se abre como cualquier app. Gratis y sin tienda de aplicaciones.</p><div class="row"><button class="btn" data-act="instalar">Instalar Punto de fluencia</button></div></section>`;
+  if(IOS)return`<section class="panel"><h2>Primero, instálala en tu iPhone</h2><ol class="qs"><li>Toca <strong>Compartir</strong> (el cuadrado con una flecha hacia arriba). Si no lo ves, toca primero <strong>•••</strong>.</li><li>Elige <strong>Agregar a pantalla de inicio</strong> y luego <strong>Agregar</strong>.</li><li>Abre la app desde el ícono nuevo, <strong>Fluencia</strong>, y entra ahí con tu código.</li></ol><p class="meta">Si no ves la opción, desliza la lista de acciones hacia arriba. Debe ser en Safari.</p><div class="row"><a class="btn ghost" href="${manual('instalar')}">Ver cómo, con imágenes</a></div></section>`;
+  return''}
+function vLogin(){return`<picture class="logo-grande"><source srcset="icons/logo-oscuro.png" media="(prefers-color-scheme: dark)"><img src="icons/logo-claro.png" alt="Punto de fluencia" width="757" height="730"></picture>
+  <div class="head"><span class="eyebrow">Bienvenida</span><h1>Ingresa tu código personal</h1><p class="lede">La consultora entrega un código a la dirección y a quienes reportan indicadores. Queda guardado en este teléfono para que no tengas que escribirlo otra vez.</p></div>
+  ${vInstalar()}<form id="login" class="panel" novalidate><label class="field" for="l-code">Código personal<input type="text" id="l-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PF-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" value="${esc(ui.loginCode)}"></label>${ui.loginErr?`<p class="err">${esc(ui.loginErr)}</p>`:''}<div class="row"><button class="btn" type="submit" ${ui.loginBusy?'disabled':''}>${ui.loginBusy?'Entrando…':'Entrar'}</button></div></form>
+  <section class="panel"><h2>¿Primera vez?</h2><p class="lede">Mira paso a paso cómo se usa, con videos cortos para la dirección, los administradores y el equipo.</p><div class="row"><a class="btn ghost" href="${manual('')}">Ver el manual de uso</a></div></section>
+  <section class="panel"><h2>¿Eres parte de un equipo?</h2><p class="lede">No necesitas esta app ni un código. Escanea con la cámara el QR que te muestre tu responsable y responde. Es anónimo.</p></section>
+  <section class="panel"><h2>¿Solo quieres mirar?</h2><p class="lede">El modo demo usa datos ficticios que quedan solo en este teléfono. No se comparte nada.</p><div class="row"><button class="btn ghost" data-act="demo">Probar modo demo</button></div></section>`}
+
+// ---------- Indicadores semanales (versión 4) ----------
+// Semana del programa: 1 desde la fecha de inicio de la cuenta. null si la cuenta no tiene inicio.
+const semanaDe=(start,date)=>{if(!start||!date)return null;return Math.floor((Date.parse(date+'T12:00:00Z')-Date.parse(start+'T12:00:00Z'))/864e5/7)+1};
+const semanaActual=o=>{const w=semanaDe(o.start,today());return w==null?null:w};
+const fdia=s=>new Date(s+'T12:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'short'});
+const fechaSemana=(o,w)=>{const d=new Date(o.start+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+(w-1)*7);return d.toISOString().slice(0,10)};
+const inds=o=>o.indicators||[],recs=o=>o.records||[];
+// La pregunta del pulso y la del indicador se comparan sin mayúsculas, comillas ni punto final.
+const mismaPregunta=(a,b)=>{const n=s=>String(s||'').toLowerCase().replace(/["'«»“”‘’]/g,'').replace(/[\s.]+$/,'').replace(/\s+/g,' ').trim();return!!n(b)&&n(a)===n(b)};
+const num=x=>{const t=String(x==null?'':x).trim().replace(',','.');return/^-?\d+(\.\d+)?$/.test(t)?+t:null};
+const fmt=x=>x==null?'—':Number.isInteger(x)?String(x):x.toFixed(2).replace(/0$/,'').replace('.',',');
+const metaNombre=(o,i)=>(o.goals&&o.goals[i])||['Hito','Meta','Meta final'][i];
+const metaSemana=(o,i)=>{const m=String(metaNombre(o,i)).match(/semana\s*(\d+)/i);return m?+m[1]:null};
+// Serie semanal de un indicador: [{w, v, n, detail, by, low}] ordenada. Para el pulso sale de las encuestas cerradas.
+function serie(o,ind){
+  if(ind.type==='pulso')return o.rounds.map(r=>{const j=r.questions.findIndex(q=>mismaPregunta(q,ind.question)),w=semanaDe(o.start,r.opened);if(j<0||w==null||w<1)return null;return{w,v:r.dist?avg(r.dist[j]):null,n:r.n,sin:!r.dist}}).filter(Boolean);
+  return recs(o).filter(r=>r.ind===ind.id).map(r=>({w:r.week,v:r.value,n:r.n,detail:r.detail||[],by:r.by,low:ind.type==='promedio'&&ind.threshold&&r.n<ind.threshold})).sort((a,b)=>a.w-b.w);
+}
+// Línea base: un número, o «Semana 1 (…)», que toma el valor de esa semana.
+function lineaBase(ind,se){const n=num(ind.base);if(n!=null)return n;const m=String(ind.base||'').match(/semana\s*(\d+)/i);if(m){const p=se.find(x=>x.w===+m[1]&&x.v!=null);return p?p.v:null}return null}
+// Una meta: número, «-25% vs línea base», «+0.3 vs línea base». Texto libre: null (se muestra tal cual).
+function objetivo(txt,base){const t=String(txt||'').trim().replace(',','.');const n=num(t);if(n!=null)return n;if(base==null)return null;
+  let m=t.match(/^([+-]\d+(?:\.\d+)?)\s*%/);if(m)return Math.round(base*(1+m[1]/100)*100)/100;m=t.match(/^([+-]\d+(?:\.\d+)?)(?!\d)/);if(m)return Math.round((base+ +m[1])*100)/100;return null}
+function analisis(o,ind){const se=serie(o,ind),base=lineaBase(ind,se),metas=[ind.hito,ind.meta,ind.metaFinal].map(t=>objetivo(t,base));
+  const ref=metas.find(x=>x!=null),baja=ref!=null&&base!=null?ref<base:false,ult=[...se].reverse().find(p=>p.v!=null);
+  const mejor=(a,b)=>baja?a<=b:a>=b;let estado=null;
+  if(ult&&base!=null){if(metas[1]!=null&&mejor(ult.v,metas[1]))estado=['good','En la meta'];else if(metas[0]!=null&&mejor(ult.v,metas[0]))estado=['good','Cumple el hito'];else if(baja?ult.v<base:ult.v>base)estado=['acc','Mejorando'];else estado=['warn','Sin avance']}
+  return{se,base,metas,baja,ult,estado}}
+function graficoInd(o,ind,a){const ahora=semanaActual(o)||1,ws=Math.max(8,ahora,...a.se.map(p=>p.w));const esc5=ind.type==='promedio'||ind.type==='pulso';
+  const vals=[...a.se.map(p=>p.v),a.base,...a.metas].filter(x=>x!=null);let lo=esc5?1:0,hi=esc5?5:Math.max(1,...vals)*1.15;if(!esc5)hi=Math.ceil(hi);
+  const W=320,H=130,L=30,R=14,T=12,B=24,x=w=>L+(w-1)*(W-L-R)/(ws-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo||1);
+  let d='',pen=false;for(let w=1;w<=ws;w++){const p=a.se.find(q=>q.w===w&&q.v!=null);if(!p){pen=false;continue}d+=`${pen?'L':'M'}${x(w).toFixed(1)} ${y(p.v).toFixed(1)} `;pen=true}
+  const ticks=esc5?[1,3,5]:[lo,Math.round(hi/2),Math.round(hi)];
+  const marcas=[0,1].map(i=>{const w=metaSemana(o,i),v=a.metas[i];if(w==null||v==null||w>ws)return'';const cx=x(w),cy=y(v);return`<path d="M${cx} ${cy-6}L${cx+6} ${cy}L${cx} ${cy+6}L${cx-6} ${cy}Z" fill="var(--surface)" stroke="var(--good)" stroke-width="2"><title>${esc(metaNombre(o,i))}: ${fmt(v)}</title></path>`}).join('');
+  const etiqueta=`${esc(ind.name)}: ${a.se.map(p=>'semana '+p.w+' '+(p.v==null?'sin resultado':fmt(p.v))).join(', ')||'sin datos todavía'}`;
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${etiqueta}" class="kpi-chart">
+  ${ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`).join('')}
+  ${a.base!=null?`<line x1="${L}" x2="${W-R}" y1="${y(a.base)}" y2="${y(a.base)}" stroke="var(--neutral-mark)" stroke-dasharray="4 4"><title>Línea base: ${fmt(a.base)}</title></line>`:''}
+  ${ahora>=1&&ahora<=ws?`<rect x="${x(ahora)-7}" y="${T-6}" width="14" height="${H-T-B+12}" rx="3" fill="var(--accent-soft)" opacity=".7"><title>Esta semana</title></rect>`:''}
+  ${marcas}<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  ${a.se.map(p=>p.v!=null?`<circle cx="${x(p.w)}" cy="${y(p.v)}" r="4.5" fill="${p.low?'var(--surface)':'var(--accent)'}" stroke="${p.low?'var(--warn-mark)':'var(--surface)'}" stroke-width="2"><title>Semana ${p.w}: ${fmt(p.v)}${p.n?' (n='+p.n+')':''}${p.low?' · muestra baja':''}</title></circle>`:`<circle cx="${x(p.w)}" cy="${y(esc5?3:lo)}" r="4" fill="var(--surface)" stroke="var(--neutral-mark)" stroke-width="1.5"><title>Semana ${p.w}: sin resultado (${p.n} respuestas)</title></circle>`).join('')}
+  ${Array.from({length:ws},(_,i)=>i+1).map(w=>`<text x="${x(w)}" y="${H-6}" text-anchor="middle">S${w}</text>`).join('')}</svg>`}
+function tarjetaInd(o,ind){const a=analisis(o,ind),ult=a.ult;
+  const vals=[['Línea base',a.base!=null?fmt(a.base):ind.base||'—'],[metaNombre(o,0),a.metas[0]!=null?fmt(a.metas[0]):ind.hito||'—'],[metaNombre(o,1),a.metas[1]!=null?fmt(a.metas[1]):ind.meta||'—'],[metaNombre(o,2),a.metas[2]!=null?fmt(a.metas[2]):ind.metaFinal||'—']];
+  const ahora=semanaActual(o),falta=ind.type!=='pulso'&&ahora>=1&&!a.se.some(p=>p.w===ahora);
+  return`<article class="panel kpi"><div class="row between"><div><span class="eyebrow">${esc(ind.pain||'')}</span><h3>${esc(ind.name)}</h3></div>${a.estado?`<span class="chip ${a.estado[0]}">${a.estado[1]}</span>`:''}</div>
+  <div class="kpi-now"><span class="big">${ult?fmt(ult.v):'—'}</span><small>${ult?`semana ${ult.w}${ult.n&&ind.type!=='pulso'?' · '+ult.n+' respuestas':''}`:'sin datos todavía'} · ${esc(ind.unit||'')}</small>${ult&&ult.low?'<span class="chip warn">Muestra baja</span>':''}${falta?`<span class="chip">Semana ${ahora}: falta reportar</span>`:''}</div>
+  ${graficoInd(o,ind,a)}
+  <dl class="kpi-goals">${vals.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+  <details><summary>Cómo se mide</summary><p class="meta">${esc(ind.def||'')}</p><p class="meta">Reporta: ${esc(ind.reporter==='equipo'?'el equipo, en el pulso anónimo':ROL[ind.reporter]||ind.reporter)}${ind.day?' · '+esc(ind.day):''}. ${esc(ind.missing||'')}</p></details></article>`}
+// Formulario para reportar el valor de una semana. Si ya hay valor, se muestra y se puede corregir.
+function formReporte(o,ind){const ahora=Math.max(1,semanaActual(o)||1),w=+(ui.repWeek[ind.id]||ahora),r=recs(o).find(x=>x.ind===ind.id&&x.week===w);
+  const opts=Array.from({length:Math.min(ahora,52)},(_,i)=>i+1).reverse().map(k=>`<option value="${k}" ${k===w?'selected':''}>Semana ${k}${o.start?' · '+fdia(fechaSemana(o,k)):''}${recs(o).some(x=>x.ind===ind.id&&x.week===k)?' ✓':''}</option>`).join('');
+  let campos;
+  if(ind.type==='conteo'&&ind.options.length)campos=`<div class="grid2">${ind.options.map((op,i)=>`<label class="field" for="rep-${ind.id}-d${i}">${esc(op)}<input type="number" inputmode="numeric" min="0" step="1" id="rep-${ind.id}-d${i}" name="d${i}" value="${r&&r.detail?r.detail[i]??'':''}"></label>`).join('')}</div>`;
+  else if(ind.type==='promedio')campos=`<div class="grid2"><label class="field" for="rep-${ind.id}-v">Promedio (1 a 5)<input type="number" inputmode="decimal" min="1" max="5" step="0.01" id="rep-${ind.id}-v" name="valor" value="${r?r.value:''}"></label><label class="field" for="rep-${ind.id}-n">Cuántas respuestas<input type="number" inputmode="numeric" min="1" step="1" id="rep-${ind.id}-n" name="n" value="${r&&r.n?r.n:''}"></label></div>${ind.threshold?`<p class="meta">Con menos de ${ind.threshold} respuestas se marca «muestra baja».</p>`:''}`;
+  else campos=`<label class="field" for="rep-${ind.id}-v">${esc(ind.unit||'Valor')}<input type="number" inputmode="decimal" min="0" step="any" id="rep-${ind.id}-v" name="valor" value="${r?r.value:''}"></label>`;
+  const err=ui.repErr[ind.id];
+  return`<form class="panel rep" id="rep-${ind.id}" data-ind="${ind.id}" novalidate><div class="row between"><h3>${esc(ind.name)}</h3>${r?`<span class="chip good">Reportado${r.by?' por '+esc(r.by):''}</span>`:'<span class="chip warn">Falta reportar</span>'}</div>
+  <p class="meta">${esc(ind.def||'')}</p>
+  <label class="field" for="rep-${ind.id}-w">Semana<select id="rep-${ind.id}-w" data-repweek="${ind.id}">${opts}</select></label>${campos}
+  ${err?`<p class="err">${esc(err)}</p>`:''}<div class="row"><button class="btn" type="submit">${r?'Corregir':'Guardar'}</button>${ind.missing?`<span class="meta">${esc(ind.missing)}.</span>`:''}</div></form>`}
+const reporta=(ind)=>ind.type!=='pulso'&&(isC()||ind.reporter===role());
+function vIndicadores(){const o=org(),L=inds(o),ahora=semanaActual(o),mios=L.filter(reporta);
+  if(!L.length)return`${head(o,'Indicadores')}<p class="empty">Esta cuenta aún no tiene indicadores.${isC()?' Impórtalos desde un CSV con el menú de la planilla: Punto de fluencia → Importar indicadores desde CSV.':''}</p>`;
+  const semana=o.start?(ahora>=1?`Semana ${ahora} del programa`:`El programa parte el ${fdate(o.start)}`)+` · semana 1: ${fdate(o.start)}`:'';
+  const pend=mios.filter(i=>ahora>=1&&!recs(o).some(r=>r.ind===i.id&&r.week===ahora)).length;
+  return`${head(o,'Indicadores',semana)}
+  ${mios.length?`<details class="panel" ${ui.repOpen||ui.tab==='reportar'?'open':''} id="rep-box"><summary>${isC()?'Reportar o corregir un valor':`Reportar mis indicadores${pend?` · ${pend} pendiente${pend>1?'s':''} esta semana`:''}`}</summary><div class="list">${mios.map(i=>formReporte(o,i)).join('')}</div></details>`:''}
+  <div class="list">${L.map(i=>tarjetaInd(o,i)).join('')}</div>
+  <p class="privacy">Semana sin reporte: queda vacía, nunca como cero. Los indicadores del pulso salen de la encuesta anónima y solo se muestran con al menos ${MIN} respuestas.</p>
+  ${isC()?`<section class="panel"><h2>Exportar</h2><div class="row"><button class="btn ghost" data-act="exportInd">Indicadores por semana (CSV)</button></div>${ui.exportText!==null?`<label class="field" for="csv">${esc(ui.exportName)}: copia el contenido<textarea id="csv" readonly rows="6">${esc(ui.exportText)}</textarea></label><div class="row"><button class="btn small ghost" data-act="copyCsv">Copiar</button></div>`:''}</section>`:''}`}
+// Administradores: solo reportar lo suyo y ver su historial.
+function vReportar(){const o=org(),L=inds(o).filter(reporta),ahora=semanaActual(o);
+  const nombre=live()&&S.yo?S.yo.nombre.split(' ')[0]:'';
+  return`<div class="head"><span class="eyebrow">${esc(o.name)}</span><h1>${nombre?'Hola, '+esc(nombre):'Reportar indicadores'}</h1><p class="lede">${o.start&&ahora>=1?`Semana ${ahora} del programa. `:''}Registra los números de la semana. Si te equivocas, elige la misma semana y corrige.</p></div>
+  ${L.length?L.map(i=>formReporte(o,i)).join(''):'<p class="empty">No tienes indicadores asignados. Avísale a la consultora.</p>'}
+  ${L.length?`<section class="panel"><h2>Historial</h2><div class="tablewrap"><table><thead><tr><th>Semana</th>${L.map(i=>`<th>${esc(i.name)}</th>`).join('')}</tr></thead><tbody>${[...new Set(recs(o).map(r=>r.week))].sort((a,b)=>b-a).map(w=>`<tr><td>${w}</td>${L.map(i=>{const r=recs(o).find(x=>x.ind===i.id&&x.week===w);return`<td>${r?fmt(r.value):'—'}</td>`}).join('')}</tr>`).join('')||`<tr><td colspan="${L.length+1}">Todavía no hay reportes.</td></tr>`}</tbody></table></div></section>`:''}`}
+function indCsv(o){const L=inds(o),ws=Math.max(1,...L.flatMap(i=>serie(o,i).map(p=>p.w)));const sem=Array.from({length:ws},(_,i)=>i+1);
+  return csv([['Indicador','Unidad','Línea base',metaNombre(o,0),metaNombre(o,1),metaNombre(o,2),...sem.map(w=>'Semana '+w)],...L.map(i=>{const se=serie(o,i);return[i.name,i.unit||'',i.base||'',i.hito||'',i.meta||'',i.metaFinal||'',...sem.map(w=>{const p=se.find(x=>x.w===w);return p&&p.v!=null?fmt(p.v)+(p.n&&i.type==='promedio'?' (n='+p.n+')':''):''})]})])}
+// ---------- Mis conductas: autoevaluación de los líderes, un compromiso y su práctica semanal ----------
+// Privacidad: la autoevaluación la ven solo la persona y la consultora; el servidor no se la envía a nadie más
+// (el CEO nunca recibe la de un administrador). Compromiso y seguimiento: todos los líderes de la cuenta y la consultora.
+const ROLC={ceo:'CEO',administrador:'Administrador/a'};
+const cond=o=>o.conducts||{bank:CB.map(([id,name,desc])=>({id,name,desc})),me:null,leaders:[],assessments:[],commitments:[],checkins:[]};
+const yoLider=o=>{if(isC())return null;const k=cond(o);return live()?k.me:(k.demo||{})[role()]||null};
+const miNombre=o=>{const l=cond(o).leaders.find(x=>x.id===yoLider(o));return live()&&S.yo?S.yo.nombre:l?l.name:ROL[role()]};
+// La misma regla que el servidor, también en el demo: la consultora ve todas; un líder, solo las suyas.
+const evalsVisibles=o=>cond(o).assessments.filter(a=>isC()||a.person===yoLider(o));
+const evalsDe=(o,p)=>evalsVisibles(o).filter(a=>a.person===p).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+const compVigente=(o,p)=>cond(o).commitments.filter(c=>c.person===p&&c.status==='activo').slice(-1)[0]||null;
+const practicas=(o,id)=>cond(o).checkins.filter(x=>x.commitment===id).sort((a,b)=>a.week<b.week?1:-1);
+const nombreCond=(o,id)=>{const b=cond(o).bank.find(x=>x.id===id)||CB.map(([id,name])=>({id,name})).find(x=>x.id===id);return b?b.name:id};
+const csvBox=()=>ui.exportText!==null?`<label class="field" for="csv">${esc(ui.exportName)}: copia el contenido<textarea id="csv" readonly rows="6">${esc(ui.exportText)}</textarea></label><div class="row"><button class="btn small ghost" data-act="copyCsv">Copiar</button></div>`:'';
+function lideresDe(o){const k=cond(o),L=k.leaders.map(l=>Object.assign({},l));[...k.assessments,...k.commitments].forEach(x=>{if(!L.some(l=>l.id===x.person))L.push({id:x.person,name:x.name,role:x.role})});return L}
+function formEval(o,nueva){const B=cond(o).bank,d=ui.evalDraft;
+  return`<form id="cond-eval" class="section cond-form" novalidate>${B.map((b,i)=>`<fieldset class="q"><legend><b>${i+1}. ${esc(b.name)}</b>${b.desc?`<small class="desc">${esc(b.desc)}</small>`:''}</legend><div class="scale">${[1,2,3,4,5].map(v=>`<label><input type="radio" name="e-${esc(b.id)}" value="${v}" aria-label="${esc(b.name)}: ${v}" ${+d[b.id]===v?'checked':''}><span>${v}</span></label>`).join('')}</div><div class="ends"><span>Casi nunca</span><span>Casi siempre</span></div></fieldset>`).join('')}
+  ${ui.condErr.eval?`<p class="err">${esc(ui.condErr.eval)}</p>`:''}<div class="row"><button class="btn" type="submit">Guardar autoevaluación</button>${nueva?'<button class="btn ghost" type="button" data-act="evalCancel">Cancelar</button>':''}</div></form>`}
+function barrasEval(o,a){return`<div class="list">${cond(o).bank.map(b=>{const v=a.values[b.id];return v==null?'':`<div class="score"><div class="l"><span>${esc(b.name)}</span><b>${v}</b></div><div class="meter"><i style="width:${(v-1)/4*100}%"></i></div></div>`}).join('')}</div>`}
+function evolucion(o,E){if(E.length<2)return'';const a=E[0],b=E[E.length-1];
+  return`<details><summary>Evolución (${E.length} autoevaluaciones)</summary><div class="tablewrap"><table><thead><tr><th class="wrapcell">Conducta</th>${E.map(e=>`<th>${fdate(e.date)}</th>`).join('')}<th>Cambio</th></tr></thead><tbody>${cond(o).bank.map(x=>{const d=a.values[x.id]!=null&&b.values[x.id]!=null?b.values[x.id]-a.values[x.id]:null;return`<tr><td class="wrapcell">${esc(x.name)}</td>${E.map(e=>`<td>${e.values[x.id]!=null?e.values[x.id]:'—'}</td>`).join('')}<td>${d==null?'—':d>0?'+'+d:d}</td></tr>`}).join('')}</tbody></table></div></details>`}
+function tarjetaComp(o,c,mia){const P=practicas(o,c.id);
+  return`<article class="item"><div class="meta"><span class="chip acc">${esc(c.behaviorName||nombreCond(o,c.behavior))}</span>${mia?'':`<span><b>${esc(c.name)}</b> · ${esc(ROLC[c.role]||c.role||'')}</span>`}<span>Desde el ${fdate(c.date)}</span></div>
+  <p class="txt">${esc(c.what)}</p>
+  <dl class="kpi-goals"><div><dt>Con quién</dt><dd>${esc(c.with)}</dd></div><div><dt>Cuándo</dt><dd>${esc(c.when)}</dd></div>${c.delegate?`<div><dt>Tarea que delego</dt><dd>${esc(c.delegate)}</dd></div>`:''}${c.blockStart?`<div><dt>Bloque protegido diario</dt><dd>${esc(c.blockStart)} a ${esc(c.blockEnd)}</dd></div>`:''}</dl>
+  ${P.length?`<div class="meta">${P.slice(0,8).map(p=>`<span class="chip ${p.value>=4?'good':p.value<=2?'warn':''}">Semana del ${fdate(p.week)}: ${p.value} de 5</span>`).join('')}</div>${P[0].note?`<p class="meta">Última nota: «${esc(P[0].note)}»</p>`:''}`:`<p class="meta">${mia?'Todavía no registras tu práctica semanal.':'Todavía no registra su práctica semanal.'}</p>`}</article>`}
+function formPractica(o,c){const esta=lunesDe(today()),pasada=masDias(esta,-7),w=ui.pracWeek===pasada?pasada:esta,r=cond(o).checkins.find(x=>x.commitment===c.id&&x.week===w),dr=ui.pracDraft&&ui.pracDraft.w===w?ui.pracDraft:null;
+  const v=dr?dr.v:r?r.value:null,nota=dr?dr.n:r?r.note||'':'',hecho=x=>cond(o).checkins.some(y=>y.commitment===c.id&&y.week===x)?' ✓':'';
+  return`<form id="cond-prac" class="panel cond-form" novalidate><h3>¿Practiqué mi conducta esta semana?</h3>
+  <label class="field" for="prac-w">Semana<select id="prac-w"><option value="${esta}" ${w===esta?'selected':''}>Esta semana (desde el lunes ${fdate(esta)})${hecho(esta)}</option><option value="${pasada}" ${w===pasada?'selected':''}>Semana pasada (desde el lunes ${fdate(pasada)})${hecho(pasada)}</option></select></label>
+  <fieldset class="q"><legend>De 1 (nada) a 5 (todo lo que me propuse)</legend><div class="scale">${[1,2,3,4,5].map(x=>`<label><input type="radio" name="prac" value="${x}" aria-label="${x}" ${v===x?'checked':''}><span>${x}</span></label>`).join('')}</div><div class="ends"><span>Nada</span><span>Todo</span></div></fieldset>
+  <label class="field" for="prac-nota">Nota (opcional)<textarea id="prac-nota" maxlength="300" placeholder="Qué hice, qué me costó, qué noté en el equipo">${esc(nota)}</textarea></label>
+  ${ui.condErr.prac?`<p class="err">${esc(ui.condErr.prac)}</p>`:''}<div class="row"><button class="btn" type="submit">${r?'Corregir':'Guardar'}</button></div></form>`}
+function formComp(o,actual){const me=yoLider(o),E=evalsDe(o,me),u=E[E.length-1],B=cond(o).bank,d=ui.cmpDraft||{};
+  let sug=d.conducta||'';if(!sug&&!actual&&u){let m=6;B.forEach(b=>{const v=u.values[b.id];if(v!=null&&v<m){m=v;sug=b.id}})}if(!sug&&actual)sug=actual.behavior;
+  return`<form id="cond-cmp" class="section cond-form" novalidate>
+  <label class="field" for="cmp-c">Conducta que voy a practicar<select id="cmp-c">${B.map(b=>`<option value="${esc(b.id)}" ${b.id===sug?'selected':''}>${esc(b.name)}${u&&u.values[b.id]!=null?' · me puse '+u.values[b.id]:''}</option>`).join('')}</select></label>
+  <label class="field" for="cmp-que">Qué haré<textarea id="cmp-que" maxlength="300" placeholder="Una acción concreta, que otros puedan ver">${esc(d.queHare||'')}</textarea></label>
+  <div class="grid2"><label class="field" for="cmp-quien">Con quién<input type="text" id="cmp-quien" maxlength="120" value="${esc(d.conQuien||'')}" placeholder="Por ejemplo: el equipo de bodega"></label>
+  <label class="field" for="cmp-cuando">Cuándo<input type="text" id="cmp-cuando" maxlength="120" value="${esc(d.cuando||'')}" placeholder="Por ejemplo: cada lunes al abrir"></label></div>
+  <details ${d.delego||d.ini||d.fin?'open':''}><summary>Opcional: una tarea que delego y mi bloque protegido</summary><div class="section">
+  <label class="field" for="cmp-delego">Una tarea que delego<input type="text" id="cmp-delego" maxlength="200" value="${esc(d.delego||'')}" placeholder="Qué tarea y a quién"></label>
+  <div class="grid2"><label class="field" for="cmp-ini">Bloque protegido diario: desde<input type="time" id="cmp-ini" value="${esc(d.ini||'')}"></label><label class="field" for="cmp-fin">Hasta<input type="time" id="cmp-fin" value="${esc(d.fin||'')}"></label></div>
+  <p class="meta">Un rato cada día, sin interrupciones, para el trabajo de líder.</p></div></details>
+  ${actual?'<p class="meta">Al guardar, este compromiso reemplaza al actual. El anterior queda en el historial.</p>':''}
+  ${ui.condErr.cmp?`<p class="err">${esc(ui.condErr.cmp)}</p>`:''}<div class="row"><button class="btn" type="submit">Guardar mi compromiso</button></div></form>`}
+function exportCond(o){return`<section class="panel"><h2>Descargar</h2><p class="lede">${isC()?'Autoevaluaciones de todos los líderes, compromisos y seguimiento semanal.':'Tu autoevaluación y los compromisos y el seguimiento de los líderes. No incluye la autoevaluación de nadie más.'}</p><div class="row"><button class="btn ghost" data-act="exportCond">Mis conductas (CSV)</button></div>${csvBox()}</section>`}
+function vConductas(){return isC()?vConductasC(org()):vConductasLider(org())}
+function vConductasLider(o){const k=cond(o),me=yoLider(o),lede='Ocho conductas que construyen confianza. Te autoevalúas, eliges una y la practicas cada semana.';
+  if(!me)return`${head(o,'Mis conductas',lede)}<p class="empty">${live()&&!o.conducts?'Cargando tus conductas… Si no aparecen en unos segundos, aprieta «Actualizar».':'No encontramos tu perfil de líder en esta cuenta. Avísale a la consultora.'}</p>`;
+  if(!k.bank.length)return`${head(o,'Mis conductas',lede)}<p class="empty">Todavía no hay conductas configuradas. Avísale a la consultora.</p>`;
+  const E=evalsDe(o,me),u=E[E.length-1],c=compVigente(o,me);let paso;
+  if(!u)paso=`<section class="panel"><span class="eyebrow">Paso 1 de 2</span><h2>Mi autoevaluación</h2><p class="lede">¿Con qué frecuencia hago esto hoy? Responde con honestidad: no es una evaluación de desempeño y solo la ven tú y la consultora.</p>${formEval(o,false)}</section>
+    <section class="panel"><span class="eyebrow">Paso 2 de 2</span><h2>Mi compromiso</h2><p class="lede">Después eliges una conducta y escribes qué harás, con quién y cuándo.</p></section>`;
+  else if(!c)paso=`<section class="panel"><span class="eyebrow">Paso 2 de 2</span><h2>Mi compromiso</h2><p class="lede">Elige UNA conducta para practicar las próximas semanas. Te sugerimos la de menor puntaje, pero puedes elegir otra.</p>${formComp(o,null)}</section>`;
+  else paso=`<section class="section"><h2>Mi compromiso</h2>${tarjetaComp(o,c,true)}${formPractica(o,c)}<details class="panel" ${ui.condErr.cmp||ui.cmpOpen?'open':''}><summary>Cambiar mi compromiso</summary>${formComp(o,c)}</details></section>`;
+  const mia=u?`<section class="panel"><div class="row between"><h2>Mi autoevaluación</h2><span class="meta">${fdate(u.date)}</span></div>${ui.evalNueva?`<p class="lede">Nueva autoevaluación. La anterior queda guardada para ver tu evolución.</p>${formEval(o,true)}`:`${barrasEval(o,u)}${evolucion(o,E)}<p class="meta">De 1 (casi nunca) a 5 (casi siempre). Repítela en las fechas que indique la consultora para ver tu evolución.</p><div class="row"><button class="btn ghost small" data-act="evalNueva">Hacer una nueva autoevaluación</button></div>`}</section>`:'';
+  const otros=k.commitments.filter(x=>x.status==='activo'&&x.person!==me),sin=lideresDe(o).filter(l=>l.id!==me&&!otros.some(x=>x.person===l.id));
+  const equipo=`<section class="section"><h2>Compromisos de los líderes</h2>${otros.length?`<div class="list">${otros.map(x=>tarjetaComp(o,x,false)).join('')}</div>`:'<p class="empty">Los demás líderes todavía no escriben su compromiso.</p>'}${sin.length&&otros.length?`<p class="meta">Sin compromiso todavía: ${sin.map(l=>esc(l.name)).join(', ')}.</p>`:''}</section>`;
+  return`${head(o,'Mis conductas',lede)}${paso}${mia}${equipo}<p class="privacy">Tu autoevaluación la ven solo tú y la consultora${role()==='administrador'?'; la dirección no la ve':''}. Tu compromiso y tu seguimiento semanal los ven los líderes de ${esc(o.name)} y la consultora.</p>${exportCond(o)}`}
+function vConductasC(o){const k=cond(o),L=lideresDe(o),ult=p=>{const E=evalsDe(o,p);return E[E.length-1]||null};
+  const tabla=L.some(l=>ult(l.id))?`<section class="panel"><h2>Última autoevaluación de cada líder</h2><div class="tablewrap"><table><thead><tr><th class="wrapcell">Conducta</th>${L.map(l=>`<th>${esc(l.name.split(' ')[0])}</th>`).join('')}</tr></thead><tbody>${k.bank.map(b=>`<tr><td class="wrapcell">${esc(b.name)}</td>${L.map(l=>{const u=ult(l.id);return`<td>${u&&u.values[b.id]!=null?u.values[b.id]:'—'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div><p class="meta">De 1 (casi nunca) a 5 (casi siempre). Solo tú ves esta tabla: cada líder ve únicamente la suya.</p></section>`:'';
+  const tarjetas=L.map(l=>{const E=evalsDe(o,l.id),u=E[E.length-1],c=compVigente(o,l.id);
+    return`<article class="panel lider"><h3>${esc(l.name)} <small>· ${esc(ROLC[l.role]||l.role||'')}</small></h3>
+    ${u?`<details><summary>Autoevaluación del ${fdate(u.date)}</summary>${barrasEval(o,u)}${evolucion(o,E)}</details>`:'<p class="meta">Todavía no se autoevalúa.</p>'}
+    ${c?tarjetaComp(o,c,true):'<p class="meta">Todavía no escribe su compromiso.</p>'}</article>`}).join('');
+  return`<div class="row"><button class="btn small ghost" data-act="tab" data-v="panel">← Volver al cliente</button></div>${head(o,'Mis conductas de los líderes','Autoevaluación, compromiso y práctica semanal de cada líder. Solo tú ves todas las autoevaluaciones.')}
+  ${L.length?tabla+`<div class="list">${tarjetas}</div>`:'<p class="empty">Esta cuenta todavía no tiene líderes con código (CEO o administradores).</p>'}${exportCond(o)}`}
+function condCsv(o){const k=cond(o),rows=[],rl=r=>ROLC[r]||r||'';
+  evalsVisibles(o).forEach(a=>k.bank.map(b=>b.id).concat(Object.keys(a.values).filter(id=>!k.bank.some(b=>b.id===id))).forEach(id=>{if(a.values[id]!=null)rows.push([o.name,a.name,rl(a.role),'Autoevaluación',a.date,'',nombreCond(o,id),a.values[id],'','','','','','',''])}));
+  k.commitments.forEach(c=>rows.push([o.name,c.name,rl(c.role),'Compromiso',c.date,'',c.behaviorName||nombreCond(o,c.behavior),'',c.what,c.with,c.when,c.delegate||'',c.blockStart?c.blockStart+' a '+c.blockEnd:'',c.status==='activo'?'Vigente':'Reemplazado','']));
+  k.checkins.forEach(x=>{const c=k.commitments.find(y=>y.id===x.commitment)||{};rows.push([o.name,c.name||'',rl(c.role),'Práctica semanal',x.date,x.week,c.behaviorName||'',x.value,'','','','','','',x.note||''])});
+  return csv([['Cuenta','Líder','Rol','Tipo','Fecha','Semana (lunes)','Conducta','Valor (1 a 5)','Qué haré','Con quién','Cuándo','Tarea que delego','Bloque protegido','Estado','Nota'],...rows])}
+// Próximo pulso según la frecuencia del programa (cada N semanas desde la semana 1).
+// Si el pulso cae en Navidad o Año Nuevo, se entrega al día siguiente (sigue siendo la misma semana del programa).
+const FERIADOS=['12-25','01-01'];
+const fechaPulso=(o,w)=>{let d=fechaSemana(o,w);if(FERIADOS.includes(d.slice(5))){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+1);d=x.toISOString().slice(0,10)}return d};
+function proximoPulso(o){if(!o.start||!o.everyWeeks)return'';const ahora=Math.max(1,semanaActual(o)||1),k=o.everyWeeks;let w=ahora;while((w-1)%k)w++;
+  const lista=[];for(let x=1;x<=Math.max(8,w);x+=k)lista.push(x);
+  return`<p class="meta">Este programa entrega el pulso cada ${k===1?'semana':k+' semanas'}: semanas ${lista.join(', ')}. ${w===ahora?`Corresponde esta semana (semana ${w}).`:`Próximo: semana ${w}, ${fdia(fechaPulso(o,w))}.`}</p>`}
+
+// ---------- Cabecera y render ----------
+function renderSelect(){const sel=document.getElementById('viewas');sel.innerHTML=`<option value="consultora">Consultora</option>`+S.orgs.map(o=>`<option value="ceo:${o.id}">CEO · ${esc(o.name)}</option>`+((o.indicators||[]).some(i=>i.reporter==='administrador')?`<option value="adm:${o.id}">Administrador/a · ${esc(o.name)}</option>`:'')).join('');sel.value=ui.me}
+function syncHtml(){const n=cola.length;let s;
+  if(n)s=`<span class="chip warn">Pendiente de sincronizar (${n})</span>`;
+  else if(net.estado==='sin_conexion')s='<span class="chip">Sin conexión · copia guardada</span>';
+  else if(net.estado==='enviando')s='<span class="chip">Sincronizando…</span>';
+  else s='<span class="chip good">Sincronizado</span>';
+  return`<span class="sync">${s}<button class="btn small ghost" data-act="sync">Actualizar</button><a class="btn small ghost ayuda" href="${manual(role())}">Ayuda</a></span>`}
+// Manual de uso (www/manual), en la sección del perfil. En la app nativa se abre el del sitio web.
+const manual=r=>(NATIVA&&window.PF_WEB_URL?PF_WEB_URL:'')+'manual/'+({ceo:'#ceo',administrador:'#administrador',instalar:'#instalar'}[r]||'')
+function renderTop(){const m=modo(),va=document.querySelector('.viewas'),who=document.getElementById('who'),nt=document.getElementById('notice');
+  va.hidden=m!=='demo';who.hidden=m!=='live';nt.hidden=m==='login';document.querySelector('.brand').hidden=m==='login';
+  if(m==='live')who.innerHTML=ui.confirmLogout?`<span>Hay ${cola.length} ${cola.length===1?'cambio':'cambios'} sin enviar. Si cierras sesión se pierden.</span><button class="btn small" data-act="logoutYes">Cerrar igual</button><button class="btn small ghost" data-act="logoutNo">Cancelar</button>`:`<span><b>${esc(S.yo.nombre)}</b> · ${ROL[S.yo.rol]||''}</span><button class="btn small ghost" data-act="logout">Cerrar sesión</button>`;
+  if(m==='demo'){document.getElementById('notice-txt').innerHTML='<strong>Modo demo.</strong> Datos ficticios que quedan solo en este teléfono. No ingreses datos reales.';
+    document.getElementById('reset').innerHTML=ui.confirmReset?`<span class="row"><button class="btn small" data-act="resetYes">Sí, reiniciar</button><button class="btn small ghost" data-act="resetNo">Cancelar</button></span>`:`<span class="row"><button class="btn small ghost" data-act="reset">Reiniciar datos</button><button class="btn small ghost" data-act="salirDemo">Salir del demo</button></span>`}
+  if(m==='live'){document.getElementById('notice-txt').textContent=isC()?'Los datos se guardan en la planilla de Google de la consultora. Este teléfono guarda una copia para usarla sin conexión.':role()==='administrador'?'Aquí reportas tus indicadores de cada semana y trabajas tus conductas de líder. Tus indicadores llegan a la consultora y a la dirección; tu autoevaluación, solo a la consultora.':'Ves los resultados de tu cuenta y reportas tus indicadores. Las encuestas son anónimas: nadie, ni tú ni la consultora, puede ver qué respondió cada persona.';
+    document.getElementById('reset').innerHTML=syncHtml()}}
+function render(){const a=document.activeElement,fid=a&&a.id;ui.renderPendiente=false;renderTop();
+  if(modo()==='login'||!S.orgs.length){if(window.PF_FIGURAS)PF_FIGURAS.aplicar('');const a=document.querySelector('.fig-asoma');if(a)a.remove()}
+  if(modo()==='login'){document.getElementById('nav').hidden=true;document.getElementById('main').innerHTML=vLogin();if(fid){const e=document.getElementById(fid);if(e)e.focus({preventScroll:true})}return}
+  if(!S.orgs.length){document.getElementById('nav').hidden=true;document.getElementById('main').innerHTML='<div class="head"><h1>Sin cuentas</h1><p class="lede">Todavía no hay cuentas asociadas a tu código. Avísale a la consultora.</p></div>';return}
+  const tabs=TABS[role()];if(!tabs.some(t=>t[0]===ui.tab)&&!EXTRA[role()].includes(ui.tab))ui.tab=tabs[0][0];
+  document.getElementById('nav').hidden=tabs.length<2;
+  document.getElementById('tabs').innerHTML=tabs.map(([k,v])=>`<button class="tab" data-act="tab" data-v="${k}" ${k===ui.tab?'aria-current="page"':''}>${v}</button>`).join('');
+  document.getElementById('main').innerHTML={resumen:vResumen,panel:vPanel,indicadores:vIndicadores,reportar:vReportar,acuerdos:vAcuerdos,reunion:vReunion,encuesta:vEncuesta,cultura:vCultura,conductas:vConductas}[ui.tab]();
+  figuras();
+  if(fid&&!['viewas','pick-org'].includes(fid)){const e=document.getElementById(fid);if(e)e.focus({preventScroll:true})}}
+// Figuritas según la cuenta que se está viendo (el consolidado de la consultora no tiene).
+const ESCENA={panel:'uno',reportar:'uno',conductas:'uno',indicadores:'dos',reunion:'dos',encuesta:'tres',cultura:'tres',acuerdos:'cuatro'};
+function figuras(){const P=window.PF_FIGURAS;if(!P)return;const o=ui.tab==='resumen'?null:org(),j=P.aplicar(o&&o.name);
+  const h=document.querySelector('#main>.head');if(j&&h){h.classList.add('con-fig');h.insertAdjacentHTML('beforeend',`<div class="fig-escena">${P.escena(ESCENA[ui.tab])}</div>`)}
+  const nav=document.getElementById('nav');let a=nav.querySelector('.fig-asoma');if(a&&a.dataset.j!==j){a.remove();a=null}if(j&&!a)nav.insertAdjacentHTML('afterbegin',`<div class="fig-asoma" data-j="${j}">${P.asoma()}</div>`)}
+
+// ---------- Sincronización: la cola se envía en orden; el estado del servidor reemplaza la copia local solo cuando la cola queda vacía. ----------
+const net={estado:'ok'};let sincronizando=false,reintento=null;
+function ocupado(){const a=document.activeElement;if(a&&a.closest&&a.closest('#main')&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName)&&a.id!=='csv')return true;const t=document.getElementById('f-text');if(t&&t.value.trim())return true;if([...document.querySelectorAll('form.rep input')].some(i=>i.value!==i.defaultValue))return true;if([...document.querySelectorAll('form.cond-form input,form.cond-form textarea')].some(i=>i.type==='radio'?i.checked!==i.defaultChecked:i.value!==i.defaultValue))return true;return!!ui.confirmClose||!!ui.confirmCloseC}
+function safeRender(){if(ocupado()){ui.renderPendiente=true;renderTop();return}render()}
+async function llamar(cuerpo){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),30000);
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(cuerpo),redirect:'follow',signal:ctl.signal});if(!r.ok)throw new Error('http');return await r.json()}finally{clearTimeout(t)}}
+function actualizarConteos(a){let cambio=false;S.orgs.forEach(o=>{if(o.open&&a[o.id]!=null&&a[o.id]!==o.open.n){o.open.n=a[o.id];cambio=true}const c=o.culture&&o.culture.open,n=a[o.id+':cultura'];if(c&&n!=null&&n!==c.n){c.n=n;cambio=true}});if(cambio)save();return cambio}
+function aplicarEstado(e){const act=S&&S.activeOrg;S=Object.assign({},e,{formato:4,activeOrg:e.orgs.some(o=>o.id===act)?act:(e.orgs[0]||{}).id});yoUI();save()}
+const INVALIDO='Tu código ya no es válido. Pide uno nuevo a la consultora.';
+function cerrarSesion(msg){sesion=null;cola=[];S=null;guardarLS(SES,null);guardarLS(CACHE,null);guardarLS(COLA,null);Object.assign(ui,{me:'consultora',tab:'resumen',filter:'todos',confirmLogout:false,confirmClose:false,exportText:null,loginErr:msg||'',loginCode:''});render();window.scrollTo(0,0)}
+function enviar(accion,datos){if(!live())return;cola.push({opId:uid(),accion,datos});guardarLS(COLA,cola);sincronizar()}
+function programarReintento(){if(!reintento)reintento=setTimeout(()=>{reintento=null;sincronizar()},15000)}
+async function sincronizar(){if(!live()||sincronizando)return;sincronizando=true;net.estado='enviando';renderTop();
+  try{let ultimo=null;
+    while(cola.length){const op=cola[0],r=await llamar({codigo:sesion.codigo,accion:op.accion,datos:op.datos,opId:op.opId});
+      if(r.error==='codigo_invalido'){cerrarSesion(INVALIDO);return}
+      if(r.error==='ocupado'||r.error==='error_servidor')throw new Error('reintentar');
+      if(r.ok)ultimo=r.estado;else toast(`No se aplicó un cambio: ${r.mensaje||'error'}`);
+      cola.shift();guardarLS(COLA,cola)}
+    // Consulta liviana: si la revisión no cambió, el script solo informa cuántas respuestas lleva cada encuesta abierta.
+    if(!ultimo){const r=await llamar({codigo:sesion.codigo,accion:'estado',datos:{rev:S&&S.rev!=null&&S.formato===4?S.rev:null}});if(r.error==='codigo_invalido'){cerrarSesion(INVALIDO);return}if(!r.ok)throw new Error('reintentar');
+      if(r.igual){net.estado='ok';if(!cola.length&&actualizarConteos(r.abiertas||{}))safeRender();return}
+      ultimo=r.estado}
+    net.estado='ok';if(!cola.length){aplicarEstado(ultimo);safeRender()}}
+  catch(e){net.estado='sin_conexion';programarReintento()}
+  finally{sincronizando=false;if(live()){renderTop();if(cola.length&&net.estado==='ok')setTimeout(sincronizar,0)}}}
+let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3600)}
+
+// ---------- Exportar ----------
+const cell=v=>{let s=String(v);if(/^[=+\-@]/.test(s))s="'"+s;return`"${s.replace(/"/g,'""')}"`};
+const csv=rows=>'﻿'+rows.map(r=>r.map(cell).join(';')).join('\r\n');
+const slug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').toLowerCase();
+function itemsCsv(o){return csv([['Tipo','Descripción','Responsable','Fecha de reunión','Fecha de compromiso','Estado','Reuniones arrastrado'],...o.items.map(i=>[i.type==='decision'?'Decisión':'Acuerdo',i.text,i.owner||'',i.meeting,i.due||'',ST[i.status],i.carried])])}
+// Una fila por pregunta y aplicación, con el tipo de encuesta. Solo fechas, nunca la hora; los textos libres van en otro archivo.
+function roundsRows(o){const rows=[],prom=(r,i)=>r.n<MIN?'Sin respuestas suficientes':r.dist?f1(avg(r.dist[i])):'Pendiente de sincronizar';
+  o.rounds.forEach(r=>r.questions.forEach((q,i)=>rows.push([o.name,'Pulso de dolores',r.label,r.opened,r.closed,r.n,r.expected||'','',q,prom(r,i)])));
+  cult(o).rounds.forEach(r=>r.questions.forEach((q,i)=>{if(r.types[i]!=='texto')rows.push([o.name,CULT,corta(r.label),r.opened,r.closed,r.n,r.expected||'',r.dims[i]||'',q,prom(r,i)])}));return rows}
+const RH=['Cuenta','Encuesta','Aplicación','Apertura','Cierre','Respuestas','Esperadas','Dimensión','Pregunta','Promedio'];
+function comCsv(o){const rows=[];cult(o).rounds.forEach(r=>r.questions.forEach((q,i)=>{((r.comments||[])[i]||[]).forEach(t=>rows.push([o.name,corta(r.label),q,t]))}));return csv([['Cuenta','Aplicación','Pregunta','Comentario (orden aleatorio)'],...rows])}
+function pulseCsv(o){return csv([RH,...roundsRows(o)])}
+function allCsv(){return csv([RH,...S.orgs.flatMap(roundsRows)])}
+const dlP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
+async function exportCsv(name,data){const dl=await dlP;if(dl){try{await dl.save({filename:name,data});toast('Archivo listo');return}catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='rate_limited'){toast('Hay otra descarga pendiente. Inténtalo en un momento.');return}}}
+  ui.exportText=data.replace(/^﻿/,'');ui.exportName=name;render()}
+async function copiar(texto){try{await navigator.clipboard.writeText(texto);toast('Enlace copiado');return true}catch(e){toast('No se pudo copiar. Mantén presionado el enlace para copiarlo.');return false}}
+
+// ---------- Eventos ----------
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,v=b.dataset.v;
+  if(act==='demo'){sesion={demo:true};guardarLS(SES,sesion);S=load();Object.assign(ui,{me:'consultora',tab:'resumen',loginErr:''});renderSelect();render();window.scrollTo(0,0);return}
+  if(act==='salirDemo'){sesion=null;guardarLS(SES,null);S=null;ui.confirmReset=false;render();window.scrollTo(0,0);return}
+  if(act==='logout'){if(cola.length){ui.confirmLogout=true;renderTop()}else cerrarSesion();return}
+  if(act==='logoutNo'){ui.confirmLogout=false;renderTop();return}
+  if(act==='logoutYes'){cerrarSesion();return}
+  if(act==='sync'){sincronizar();return}
+  if(act==='instalar'&&pedirInstalar){const p=pedirInstalar;pedirInstalar=null;try{await p.prompt()}catch(err){}render();return}
+  if(!S)return;const o=org();
+  if(act==='tab'){Object.assign(ui,{evalDraft:{},evalNueva:false,condErr:{},cmpDraft:null,cmpOpen:false,pracWeek:null,pracDraft:null});ui.cultErr='';ui.confirmCloseC=false;ui.cultSel=null;ui.tab=v;ui.repOpen=false;ui.repErr={};ui.formErr='';ui.pulseErr='';ui.cfgErr='';ui.exportText=null;ui.confirmClose=false;ui.preview=false;render();window.scrollTo(0,0)}
+  if(act==='filter'){ui.filter=v;render()}
+  if(act==='openOrg'){S.activeOrg=v;ui.tab='panel';ui.exportText=null;save();render();window.scrollTo(0,0)}
+  if(act==='reset'){ui.confirmReset=true;render()}
+  if(act==='resetNo'){ui.confirmReset=false;render()}
+  if(act==='resetYes'){S=seed();ui.confirmReset=false;ui.preview=false;save();renderSelect();render();toast('Datos de ejemplo restablecidos')}
+  if(act==='closeMeeting'){enviar('cerrarReunion',{organizacion:o.id,ultimaReunionVista:o.lastMeeting});let n=0;o.items.forEach(i=>{if(i.status==='abierto'&&i.due&&i.due<=today()){i.carried++;n++}});o.lastMeeting=today();save();render();toast(n?`${n} ${n===1?'acuerdo se arrastra':'acuerdos se arrastran'} a la próxima reunión`:'Reunión cerrada. Nada se arrastra.')}
+  if(act==='openSurvey'&&!o.open){const r=lastR(o),k=(r?r.k:0)+1,token=uid();o.open={k,label:nombreEncuesta(o,k,today()),opened:today(),token,questions:[...o.nextQuestions],n:0};if(!live())o.open.counts=o.open.questions.map(()=>[0,0,0,0,0]);
+    save();enviar('abrirEncuesta',{organizacion:o.id,token});render();window.scrollTo(0,0);toast(`Se entregó ${o.open.label}. Muestra el QR al equipo.`)}
+  if(act==='closeSurvey'){ui.confirmClose=true;render()}
+  if(act==='closeSurveyNo'){ui.confirmClose=false;render()}
+  if(act==='closeSurveyYes'&&o.open){const p=o.open,r={k:p.k,label:p.label,opened:p.opened,closed:today(),n:p.n,expected:o.size,questions:p.questions,dist:null};
+    if(!live()&&p.n>=MIN)r.dist=p.counts;o.rounds.push(r);o.open=null;ui.confirmClose=false;ui.preview=false;save();enviar('cerrarEncuesta',{organizacion:o.id,encuesta:p.k});render();
+    toast(p.n>=MIN?`Se cerró ${p.label}. Resultados enviados.`:`Se cerró ${p.label} sin respuestas suficientes.`)}
+  if(act==='share'&&o.open){const url=surveyUrl(o);if(navigator.share){try{await navigator.share({title:'Encuesta del equipo',text:`Encuesta anónima de ${o.name}. No pide tu nombre:`,url});return}catch(err){if(err&&err.name==='AbortError')return}}copiar(url)}
+  if(act==='copyLink'&&o.open)copiar(surveyUrl(o));
+  if(act==='preview'){ui.preview=!ui.preview;ui.pulseErr='';render();if(ui.preview){const f=document.getElementById('pulse');if(f)f.scrollIntoView({block:'start'})}}
+  if(act==='exportItems')exportCsv(`acuerdos-${slug(o.name)}.csv`,itemsCsv(o));
+  if(act==='exportPulse')exportCsv(`encuestas-${slug(o.name)}.csv`,pulseCsv(o));
+  if(act==='exportCom')exportCsv(`comentarios-cultura-${slug(o.name)}.csv`,comCsv(o));
+  if(act==='closeCult'){ui.confirmCloseC=true;render()}
+  if(act==='closeCultNo'){ui.confirmCloseC=false;render()}
+  if(act==='closeCultYes'&&cult(o).open){const cu=o.culture,p=cu.open;cu.rounds.push(Object.assign({},p,{closed:today(),expected:o.size,dist:null,comments:p.questions.map(()=>null)}));delete cu.rounds[cu.rounds.length-1].token;cu.open=null;ui.confirmCloseC=false;ui.cultSel=null;
+    save();enviar('cerrarCultura',{organizacion:o.id,encuesta:p.k});render();toast(p.n>=MIN?`Se cerró ${p.label}.`:`Se cerró ${p.label} sin respuestas suficientes.`)}
+  if(act==='shareC'&&cult(o).open){const url=urlDe(o.culture.open.token);if(navigator.share){try{await navigator.share({title:CULT,text:`Encuesta anónima de ${o.name}. No pide tu nombre:`,url});return}catch(err){if(err&&err.name==='AbortError')return}}copiar(url)}
+  if(act==='copyLinkC'&&cult(o).open)copiar(urlDe(o.culture.open.token));
+  if(act==='exportAll')exportCsv('consolidado-clientes.csv',allCsv());
+  if(act==='evalNueva'){ui.evalNueva=true;ui.evalDraft={};ui.condErr={};render()}
+  if(act==='evalCancel'){ui.evalNueva=false;ui.evalDraft={};ui.condErr={};render()}
+  if(act==='exportCond')exportCsv(`conductas-${slug(o.name)}.csv`,condCsv(o));
+  if(act==='exportInd')exportCsv(`indicadores-${slug(o.name)}.csv`,indCsv(o));
+  if(act==='copyCsv'){const t=document.getElementById('csv');try{await navigator.clipboard.writeText(t.value);toast('Copiado')}catch(err){t.focus();t.select();toast('Texto seleccionado. Cópialo manualmente.')}}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='viewas'){ui.me=t.value;ui.tab=TABS[role()][0][0];ui.filter='todos';ui.formErr='';ui.pulseErr='';ui.cfgErr='';ui.exportText=null;ui.confirmReset=false;ui.confirmClose=false;ui.preview=false;render();window.scrollTo(0,0);return}
+  if(t.dataset.repweek){ui.repWeek[t.dataset.repweek]=t.value;ui.repErr[t.dataset.repweek]='';ui.repOpen=true;t.blur();render();return}
+  if(t.name&&t.name.startsWith('e-')&&t.closest('#cond-eval')){ui.evalDraft[t.name.slice(2)]=+t.value;return}
+  if(t.id==='prac-w'){ui.pracWeek=t.value;ui.pracDraft=null;ui.condErr.prac='';t.blur();render();return}
+  if(t.id==='cult-sel'){ui.cultSel=+t.value;t.blur();render();return}
+  if(t.id==='pick-org'){S.activeOrg=t.value;ui.exportText=null;ui.confirmClose=false;ui.preview=false;save();t.blur();render();return}
+  if(t.dataset.status&&isC()){const it=org().items.find(i=>i.id===t.dataset.status);it.status=t.value;save();enviar('estadoAcuerdo',{id:it.id,estado:t.value});t.blur();render();toast(`Estado actualizado: ${ST[t.value]}`)}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+  if(f.id==='login'){const c=f.querySelector('#l-code').value.trim();ui.loginCode=c;if(!c){ui.loginErr='Escribe tu código.';render();return}
+    if(!API){ui.loginErr='Esta versión de la app no tiene configurado el servidor.';render();return}
+    ui.loginBusy=true;ui.loginErr='';render();
+    llamar({codigo:c,accion:'estado'}).then(r=>{ui.loginBusy=false;
+      if(!r.ok){ui.loginErr=r.error==='codigo_invalido'?'Ese código no es válido o fue revocado. Revísalo o pide uno nuevo a la consultora.':(r.mensaje||'No se pudo entrar.');render();return}
+      // Pide al navegador que no borre la sesión guardada por falta de uso.
+      try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(err){}
+      sesion={codigo:c};guardarLS(SES,sesion);cola=[];guardarLS(COLA,cola);S=null;aplicarEstado(r.estado);net.estado='ok';Object.assign(ui,{tab:TABS[role()][0][0],loginCode:'',loginErr:''});render();window.scrollTo(0,0)})
+    .catch(()=>{ui.loginBusy=false;ui.loginErr='No hay conexión con el servidor. Para entrar la primera vez necesitas internet.';render()});return}
+  if(!S)return;const o=org();
+  if(f.id==='add'&&isC()){const text=f.querySelector('#f-text').value.trim(),type=f.querySelector('#f-type').value,due=f.querySelector('#f-due').value,owner=f.querySelector('#f-owner').value.trim();if(!text){ui.formErr='Escribe una descripción para guardar.';render();return}if(type==='acuerdo'&&!due){ui.formErr='Un acuerdo necesita fecha de compromiso.';render();return}ui.formErr='';const id=live()?'n'+uid():'n'+(++S.seq);o.items.unshift({id,type,text,owner,meeting:today(),due:due||null,status:'abierto',carried:0});save();enviar('crearAcuerdo',{organizacion:o.id,id,tipo:type,texto:text,responsable:owner,fechaCompromiso:due||''});f.reset();render();toast('Guardado en el registro')}
+  if(f.classList.contains('rep')){const id=f.dataset.ind,ind=inds(o).find(i=>i.id===id);if(!ind||!reporta(ind))return;
+    const w=+f.querySelector('[data-repweek]').value,get=k=>{const e=f.querySelector(`[name="${k}"]`);return e?e.value.trim():''},err=m=>{ui.repErr[id]=m;ui.repOpen=true;render();const x=document.getElementById('rep-'+id);if(x)x.scrollIntoView({block:'center'})};
+    let valor,n='',detalle=[];
+    if(ind.type==='conteo'&&ind.options.length){detalle=ind.options.map((_,i)=>get('d'+i));if(detalle.some(x=>x===''))return err('Completa todos los tipos (escribe 0 si no hubo).');detalle=detalle.map(Number);if(detalle.some(x=>!Number.isInteger(x)||x<0))return err('Usa números enteros: 0 o más.');valor=detalle.reduce((a,b)=>a+b,0)}
+    else if(ind.type==='promedio'){valor=num(get('valor'));n=num(get('n'));if(valor==null||valor<1||valor>5)return err('El promedio va de 1 a 5.');if(n==null||n<1||!Number.isInteger(n))return err('Indica cuántas respuestas hubo (1 o más).')}
+    else{valor=num(get('valor'));if(valor==null||valor<0)return err('Escribe un número: 0 o más.')}
+    ui.repErr[id]='';valor=Math.round(valor*100)/100;const by=live()&&S.yo?S.yo.nombre:ROL[role()];
+    o.records=recs(o).filter(r=>!(r.ind===id&&r.week===w)).concat([{ind:id,week:w,value:valor,n,detail:detalle,by}]);
+    save();enviar('registrarIndicador',{organizacion:o.id,indicador:id,semana:w,valor,n,detalle});ui.repOpen=true;render();toast(`${ind.name}: semana ${w} guardada`);return}
+  if(f.id==='pulse'&&o.open&&!live()){const p=o.open,a=p.questions.map((_,i)=>{const c=f.querySelector(`input[name=q${i}]:checked`);return c?+c.value:null});
+    if(a.includes(null)){ui.pulseErr='Responde todas las preguntas para enviar.';render();a.forEach((v,i)=>{if(v){const r=document.getElementById(`q${i}-${v}`);if(r)r.checked=true}});return}
+    if(o.size&&p.n>=o.size){ui.preview=false;render();toast('Ya se recibieron todas las respuestas esperadas.');return}
+    ui.pulseErr='';a.forEach((v,i)=>p.counts[i][v-1]++);p.n++;ui.preview=false;save();render();toast('Respuesta de prueba enviada, sin nombre')}
+  if(f.id==='cult'&&isC()&&!cult(o).open){const cu=cult(o),ids=[...f.querySelectorAll('input[name=cq]:checked')].map(x=>x.value),Q=cu.bank.filter(q=>ids.includes(q.id));
+    if(!Q.some(q=>q.type==='escala')){ui.cultErr='Elige al menos una pregunta de escala (1 a 5).';render();return}
+    ui.cultErr='';const token=uid(),k=cu.rounds.reduce((m,r)=>Math.max(m,r.k),0)+1;
+    o.culture=Object.assign(cu,{open:{k,label:etqCultura(today()),opened:today(),token,ids:Q.map(q=>q.id),questions:Q.map(q=>q.text),types:Q.map(q=>q.type),dims:Q.map(q=>q.dim||''),n:0}});
+    save();enviar('abrirCultura',{organizacion:o.id,token,ids:Q.map(q=>q.id)});render();window.scrollTo(0,0);toast(`Se abrió ${o.culture.open.label}. Muestra el QR al equipo.`);return}
+  if(f.id==='cond-eval'&&!isC()){const me=yoLider(o),k=cond(o);if(!me)return;const B=k.bank,valores={};
+    B.forEach(b=>{const x=f.querySelector(`input[name="e-${CSS.escape(b.id)}"]:checked`);if(x)valores[b.id]=+x.value});ui.evalDraft=Object.assign({},valores);
+    const falta=B.filter(b=>!valores[b.id]).length;if(falta){ui.condErr={eval:`Te ${falta===1?'falta 1 conducta':'faltan '+falta+' conductas'}. Responde todas para guardar.`};render();return}
+    k.assessments=k.assessments.filter(a=>!(a.person===me&&a.date===today())).concat([{person:me,name:miNombre(o),role:role(),date:today(),values:valores}]);
+    Object.assign(ui,{evalDraft:{},evalNueva:false,condErr:{}});save();enviar('guardarAutoevaluacion',{organizacion:o.id,valores});render();window.scrollTo(0,0);toast('Autoevaluación guardada. Solo la ven tú y la consultora.');return}
+  if(f.id==='cond-cmp'&&!isC()){const me=yoLider(o),k=cond(o);if(!me)return;const g=id=>f.querySelector('#'+id).value.trim();
+    const d={conducta:g('cmp-c'),queHare:g('cmp-que'),conQuien:g('cmp-quien'),cuando:g('cmp-cuando'),delego:g('cmp-delego'),ini:g('cmp-ini'),fin:g('cmp-fin')};ui.cmpDraft=d;
+    const err=m=>{ui.condErr={cmp:m};ui.cmpOpen=true;render()};
+    if(!d.queHare)return err('Escribe qué harás.');if(!d.conQuien)return err('Escribe con quién.');if(!d.cuando)return err('Escribe cuándo.');
+    if((d.ini||d.fin)&&!(d.ini&&d.fin&&d.ini<d.fin))return err('Para el bloque protegido indica desde y hasta, y que «hasta» sea más tarde.');
+    const id='k'+uid().slice(0,20),b=k.bank.find(x=>x.id===d.conducta);if(!b)return err('Elige una conducta.');
+    k.commitments.forEach(c=>{if(c.person===me&&c.status==='activo')c.status='reemplazado'});
+    k.commitments.push({id,person:me,name:miNombre(o),role:role(),date:today(),behavior:b.id,behaviorName:b.name,what:d.queHare,with:d.conQuien,when:d.cuando,delegate:d.delego,blockStart:d.ini,blockEnd:d.fin,status:'activo'});
+    Object.assign(ui,{cmpDraft:null,cmpOpen:false,condErr:{}});save();enviar('guardarCompromiso',{organizacion:o.id,id,conducta:b.id,queHare:d.queHare,conQuien:d.conQuien,cuando:d.cuando,delego:d.delego,bloqueInicio:d.ini,bloqueFin:d.fin});render();window.scrollTo(0,0);toast('Compromiso guardado. Lo ven los líderes y la consultora.');return}
+  if(f.id==='cond-prac'&&!isC()){const me=yoLider(o),k=cond(o),c=compVigente(o,me);if(!c)return;const w=f.querySelector('#prac-w').value,x=f.querySelector('input[name=prac]:checked'),nota=f.querySelector('#prac-nota').value.trim();
+    if(!x){ui.pracDraft={w,v:null,n:nota};ui.condErr={prac:'Elige un número del 1 al 5.'};render();return}
+    const value=+x.value;k.checkins=k.checkins.filter(y=>!(y.commitment===c.id&&y.week===w)).concat([{commitment:c.id,person:me,week:w,date:today(),value,note:nota}]);
+    Object.assign(ui,{pracDraft:null,condErr:{}});save();enviar('registrarPractica',{organizacion:o.id,compromiso:c.id,valor:value,nota,lunes:w});render();toast('Práctica de la semana guardada');return}
+  if(f.id==='cfg'&&isC()){const q=Array.from({length:MAXQ},(_,i)=>f.querySelector(`#cfg-${i}`).value.trim()).filter(Boolean),sz=f.querySelector('#cfg-size').value.trim(),n=sz===''?0:Number(sz);
+    if(!q.length){ui.cfgErr='Escribe al menos una pregunta.';render();return}if(!(n>=0&&n<=5000&&Number.isInteger(n))){ui.cfgErr='El número de personas debe ser un entero entre 0 y 5000.';render();return}
+    ui.cfgErr='';o.nextQuestions=q.map(x=>x.replace(/\|/g,'/'));o.size=n;save();enviar('guardarCuenta',{organizacion:o.id,preguntas:o.nextQuestions,integrantes:n});render();toast(o.open?'Guardado. Las preguntas se usarán desde la próxima encuesta.':'Guardado')}
+});
+addEventListener('online',()=>sincronizar());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sincronizar()});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(ui.renderPendiente&&!ocupado())render()},300));
+// Con una encuesta abierta en pantalla, la participación se actualiza cada 15 segundos; si no, cada minuto.
+// Son consultas livianas: el script no lee la planilla si nada cambió.
+let tic=0;setInterval(()=>{tic++;if(document.visibilityState!=='visible')return;const enc=S&&S.orgs&&S.orgs.length&&org()&&((ui.tab==='encuesta'&&org().open)||(ui.tab==='cultura'&&cult(org()).open));if(enc||tic%4===0)sincronizar()},15000);
+if(modo()==='live'&&!S)cerrarSesion('La app se actualizó. Ingresa tu código otra vez.');
+if(modo()==='demo')renderSelect();
+render();sincronizar();
+</script>
+</body>
+</html>

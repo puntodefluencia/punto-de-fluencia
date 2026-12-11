@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Manual de uso · Punto de fluencia</title>
+<meta name="description" content="Cómo usar Punto de fluencia: guía paso a paso para la dirección, los administradores y el equipo.">
+<link rel="icon" href="../icons/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0C1D31">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+/* Manual de Punto de fluencia. Mismos colores que la app: azul noche, naranjo y crema. */
+:root{--bg:#F4F1EA;--surface:#FFFFFF;--surface-2:#ECE7DD;--line:#DAD3C5;--ink:#0C1D31;--muted:#55606D;--accent:#0C1D31;--accent-soft:#FBEBD7;
+  --cta:#D98324;--cta-ink:#0C1D31;--dot:#D98324;--head:#0C1D31;--head-ink:#F4F1EA;
+  --display:"Familjen Grotesk","Trebuchet MS",sans-serif;--body:"Figtree","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0C1D31;--surface:#13283F;--surface-2:#1C3450;--line:#2D4865;--ink:#F4F1EA;--muted:#AEB8C4;--accent:#F0A85C;--accent-soft:#3A2B1B;
+  --cta:#E0913F;--dot:#E0913F;--head:#081626;color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 var(--body);padding-bottom:env(safe-area-inset-bottom,0px)}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--dot);outline-offset:3px}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{background:var(--head);color:var(--head-ink);border-bottom:4px solid var(--dot);padding-top:env(safe-area-inset-top,0px)}
+.top-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:8px}
+.top-in img{height:64px;display:block}
+.top-in .t{font:700 1.05rem var(--display);text-align:right}
+.abrir{display:inline-block;margin-top:4px;color:var(--dot);font:600 .9rem var(--body);text-decoration:none;border:1px solid var(--dot);border-radius:6px;padding:5px 10px}
+.hero{padding-block:28px 8px;display:grid;gap:10px}
+.hero h1{font-size:clamp(1.7rem,5vw,2.4rem)}
+.lede{color:var(--muted);max-width:62ch}
+.perfiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;padding-block:18px 8px}
+.perfil{display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;font:inherit;color:inherit}
+.perfil svg{grid-row:span 2;width:44px;height:44px}
+.perfil b{font:700 1.05rem var(--display)}.perfil span{color:var(--muted);font-size:.9rem}
+.perfil[aria-selected=true]{border-color:var(--dot);box-shadow:inset 0 0 0 2px var(--dot);background:var(--accent-soft)}
+.guia{display:grid;gap:22px;padding-block:22px 10px}
+.guia-head{display:grid;gap:4px}
+.eyebrow{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.cuerpo{display:grid;gap:16px 36px;align-items:start;grid-template-areas:"texto" "tel" "indice"}
+.cuerpo>.texto{grid-area:texto}.cuerpo>.marco{grid-area:tel}.cuerpo>.indice{grid-area:indice}
+@media (min-width:760px){.cuerpo{grid-template-columns:330px 1fr;grid-template-areas:"tel texto" "tel indice";grid-template-rows:auto 1fr}}
+.tel{position:relative;width:min(300px,64vw);margin:0 auto;aspect-ratio:390/844;border:12px solid #0C1D31;border-radius:44px;background:#fff;box-shadow:0 18px 40px rgba(12,29,49,.25);overflow:hidden;touch-action:pan-y}
+.tel img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.marca{position:absolute;border:4px solid var(--dot);border-radius:10px;box-shadow:0 0 0 4px rgba(217,131,36,.3);pointer-events:none}
+@media (prefers-reduced-motion:no-preference){.marca{animation:latido 1.6s ease-in-out infinite}@keyframes latido{50%{box-shadow:0 0 0 9px rgba(217,131,36,.12)}}}
+.texto{display:grid;gap:14px;min-width:0}
+.contador{font-weight:600;color:var(--muted);font-size:.9rem}
+.texto h3{font-size:clamp(1.4rem,4vw,1.9rem)}
+.texto p.paso-txt{font-size:1.08rem;min-height:4.4em}
+@media (min-width:760px){.texto p.paso-txt{font-size:1.15rem}}
+.botones{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:1px solid var(--cta);background:var(--cta);color:var(--cta-ink);font:600 1rem var(--body);border-radius:8px;padding:10px 18px;min-height:46px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border-color:var(--accent)}
+.btn[disabled]{opacity:.45;cursor:default}
+.puntos{display:flex;gap:6px;flex-wrap:wrap}
+.puntos button{width:12px;height:12px;border-radius:50%;border:0;padding:0;background:var(--line);cursor:pointer}
+.puntos button[aria-current=step]{background:var(--dot);width:28px;border-radius:6px}
+ol.indice{margin:0;padding:0;list-style:none;display:grid;gap:2px;border-top:1px solid var(--line);padding-top:12px}
+ol.indice button{all:unset;cursor:pointer;display:flex;gap:10px;padding:6px 8px;border-radius:6px;width:100%;box-sizing:border-box;font-size:.95rem}
+ol.indice button:hover{background:var(--surface-2)}
+ol.indice button[aria-current=step]{background:var(--accent-soft);font-weight:600}
+ol.indice i{font-style:normal;color:var(--muted);min-width:1.6em;text-align:right;font-variant-numeric:tabular-nums}
+.video{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;justify-items:center}
+.video video{width:min(320px,80vw);aspect-ratio:9/16;border-radius:14px;background:#0C1D31;display:block}
+.video p{color:var(--muted);font-size:.92rem;text-align:center}
+.faq{padding-block:26px;display:grid;gap:10px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:8px}
+details p+p{margin-top:8px}
+footer{color:var(--muted);font-size:.88rem;padding-block:24px 36px;border-top:1px solid var(--line)}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap top-in">
+  <img src="../icons/logo-oscuro.png" alt="Punto de fluencia" width="66" height="64">
+  <div class="t">Manual de uso<br><a class="abrir" href="../">Abrir la app</a></div>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>¿Cómo se usa Punto de fluencia?</h1>
+    <p class="lede">Elige lo que haces en tu empresa. Verás cada paso con la pantalla real de la app, y un video corto si prefieres verlo así. Las pantallas usan datos de ejemplo.</p>
+  </section>
+
+  <div class="perfiles" role="tablist" aria-label="Elige tu perfil">
+    <button class="perfil" role="tab" id="tab-instalar" data-p="instalar" aria-controls="guia"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="11" y="4" width="22" height="36" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M22 13v13M16.5 20.5 22 26l5.5-5.5" fill="none" stroke="#D98324" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 34h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><b>Instalo la app</b><span>iPhone y Android · empieza aquí</span></button>
+    <button class="perfil" role="tab" id="tab-ceo" data-p="ceo" aria-controls="guia"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="6" y="14" width="32" height="22" rx="4" fill="#D98324"/><path d="M16 14v-3a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v3" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 23h32" stroke="currentColor" stroke-width="2.5"/></svg><b>Dirijo la empresa</b><span>CEO o responsable</span></button>
+    <button class="perfil" role="tab" id="tab-administrador" data-p="administrador" aria-controls="guia"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="9" y="8" width="26" height="30" rx="4" fill="#D98324"/><rect x="16" y="5" width="12" height="7" rx="2" fill="currentColor"/><path d="M15 21l4 4 9-9M15 31h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Administro un área</b><span>Indicadores y mis conductas</span></button>
+    <button class="perfil" role="tab" id="tab-equipo" data-p="equipo" aria-controls="guia"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="15" cy="15" r="6" fill="#D98324"/><circle cx="29" cy="15" r="6" fill="currentColor"/><path d="M4 36c0-7 5-11 11-11s11 4 11 11M18 36c0-7 5-11 11-11s11 4 11 11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><b>Respondo la encuesta</b><span>Equipo · anónima, sin app</span></button>
+  </div>
+
+  <section class="guia" id="guia" role="tabpanel" aria-labelledby="tab-instalar">
+    <div class="guia-head"><span class="eyebrow" id="g-sub"></span><h2 id="g-titulo"></h2></div>
+    <div class="cuerpo">
+      <div class="marco">
+        <div class="tel" id="tel"><img id="t-img" alt=""><div class="marca" id="t-marca" hidden></div></div>
+      </div>
+      <div class="texto">
+        <p class="contador" id="contador" aria-live="polite"></p>
+        <h3 id="p-titulo"></h3>
+        <p class="paso-txt" id="p-texto"></p>
+        <div class="botones"><button class="btn ghost" id="ant">← Anterior</button><button class="btn" id="sig">Siguiente →</button></div>
+        <div class="puntos" id="puntos" aria-label="Pasos"></div>
+      </div>
+      <ol class="indice" id="indice" aria-label="Todos los pasos"></ol>
+    </div>
+    <div class="video">
+      <h3>¿Prefieres verlo en video?</h3>
+      <video id="video" controls playsinline preload="none"></video>
+      <p>Con voz y subtítulos. <a id="descargar" download>Descargar el video</a> para enviarlo por WhatsApp.</p>
+    </div>
+  </section>
+
+  <section class="faq" aria-labelledby="faq-t">
+    <h2 id="faq-t">Preguntas frecuentes</h2>
+    <details><summary>Perdí mi código o cambié de teléfono</summary><p>Pídele uno nuevo a tu consultora. El código anterior deja de funcionar y no se pierde nada: todo está guardado en la nube.</p></details>
+    <details><summary>¿La encuesta es anónima de verdad?</summary><p>Sí. No pide nombre ni código, y no guarda datos de tu teléfono. Solo se suman las respuestas de todo el equipo.</p><p>Los resultados aparecen recién al cerrar la encuesta, y solo si respondieron 5 personas o más. Así nadie puede deducir qué respondió alguien.</p></details>
+    <details><summary>Me equivoqué al reportar un número</summary><p>En el mismo indicador, elige la misma semana, escribe el valor correcto y toca Corregir. Se reemplaza el anterior.</p></details>
+    <details><summary>¿Funciona sin internet?</summary><p>Sí. La app guarda una copia en tu teléfono. Lo que reportes sin conexión queda como «Pendiente de sincronizar» y se envía solo cuando vuelve internet. No cierres sesión mientras haya cambios pendientes.</p></details>
+    <details><summary>En mi iPhone no aparece «Compartir»</summary><p>En las versiones nuevas de Safari, toca primero los tres puntos (•••) junto a la dirección y luego Compartir. Si abriste el enlace desde WhatsApp u otra app, ábrelo en Safari: toca la brújula o «Abrir en Safari».</p><p>Después de agregarla, entra siempre desde el ícono Fluencia: ahí queda guardado tu código.</p></details>
+    <details><summary>¿Cómo la instalo en Android?</summary><p>Abre el enlace en Chrome y toca «Instalar Punto de fluencia» (o el menú ⋮ → Instalar aplicación). Queda un ícono como cualquier app.</p></details>
+    <details><summary>No veo resultados de la encuesta</summary><p>Los resultados aparecen cuando la dirección cierra la encuesta, y solo si respondieron 5 personas o más. Si respondieron menos, la encuesta se cierra sin resultados para cuidar el anonimato.</p></details>
+    <details><summary>¿Cada cuánto se entrega el pulso?</summary><p>Lo define el programa con tu consultora (por ejemplo, cada dos semanas). En la pestaña Pulso la app avisa cuándo corresponde el próximo.</p></details>
+    <details><summary>¿Quién ve mis datos?</summary><p>La dirección ve los resultados de su empresa. La consultora ve las empresas con las que trabaja. Las respuestas del equipo nunca se ven una por una.</p></details>
+    <details><summary>¿Qué es «Cultura y equipo»?</summary><p>Es una segunda encuesta anónima, más completa que el pulso, sobre cómo se vive el trabajo en el equipo. La consultora la abre en las fechas acordadas. Se responde igual que el pulso, con el QR, y tiene una pregunta de texto libre opcional. Los comentarios solo se guardan si hay al menos 5, en orden aleatorio y sin fecha.</p></details>
+    <details><summary>¿Quién ve mi autoevaluación de «Mis conductas»?</summary><p>Solo tú y la consultora. La dirección no ve la autoevaluación de los administradores en ninguna pantalla ni en sus descargas. Tu compromiso y tu práctica de cada semana, en cambio, los ven todos los líderes de la empresa, para apoyarse entre todos.</p></details>
+  </section>
+
+  <footer>Punto de fluencia · Si tienes dudas, escríbele a tu consultora.</footer>
+</main>
+
+<script>
+(function(){
+  var D={"instalar":{"titulo":"Instala la app","subtitulo":"En iPhone y Android · gratis","video":"videos/instalar.mp4","poster":"img/portada-instalar.jpg","pasos":[{"paso":"Abre el enlace en Safari","texto":"En tu iPhone, abre con Safari el enlace que te mandó la consultora.","img":"img/i01.jpg","marca":[0.0205,0.8543,0.959,0.0687]},{"paso":"Toca Compartir","texto":"Toca el botón Compartir: el cuadrado con una flecha hacia arriba. Si no lo ves, toca primero los tres puntos.","img":"img/i02.jpg","marca":[0.4487,0.923,0.1026,0.0474]},{"paso":"Agregar a pantalla de inicio","texto":"Desliza la lista hacia arriba y toca Agregar a pantalla de inicio.","img":"img/i03.jpg","marca":[0.0256,0.7464,0.9487,0.0687]},{"paso":"Toca Agregar","texto":"Si ves la opción Abrir como app web, déjala activada. Luego toca Agregar, arriba a la derecha.","img":"img/i04.jpg","marca":[0.7796,0.064,0.1948,0.0379]},{"paso":"Entra desde el ícono","texto":"Listo. Aparece el ícono Fluencia en tu pantalla de inicio. Abre la app siempre desde ahí.","img":"img/i05.jpg","marca":[0.0699,0.346,0.1949,0.1126]},{"paso":"¿Tienes Android?","texto":"En Android, abre el enlace en Chrome y toca Instalar Punto de fluencia. También queda un ícono en tu pantalla.","img":"img/i06.jpg","marca":[0.0256,0.331,0.9487,0.2369]}]},"ceo":{"titulo":"Guía para la dirección","subtitulo":"CEO o responsable de la empresa","video":"videos/ceo.mp4","poster":"img/portada-ceo.jpg","pasos":[{"paso":"Abre el enlace en Safari","texto":"En tu iPhone, abre con Safari el enlace que te mandó la consultora.","img":"img/i01.jpg","marca":[0.0205,0.8543,0.959,0.0687]},{"paso":"Toca Compartir","texto":"Toca el botón Compartir: el cuadrado con una flecha hacia arriba. Si no lo ves, toca primero los tres puntos.","img":"img/i02.jpg","marca":[0.4487,0.923,0.1026,0.0474]},{"paso":"Agregar a pantalla de inicio","texto":"Desliza la lista hacia arriba y toca Agregar a pantalla de inicio.","img":"img/i03.jpg","marca":[0.0256,0.7464,0.9487,0.0687]},{"paso":"Toca Agregar","texto":"Si ves la opción Abrir como app web, déjala activada. Luego toca Agregar, arriba a la derecha.","img":"img/i04.jpg","marca":[0.7796,0.064,0.1948,0.0379]},{"paso":"Entra desde el ícono","texto":"Listo. Aparece el ícono Fluencia en tu pantalla de inicio. Abre la app siempre desde ahí.","img":"img/i05.jpg","marca":[0.0699,0.346,0.1949,0.1126]},{"paso":"¿Tienes Android?","texto":"En Android, abre el enlace en Chrome y toca Instalar Punto de fluencia. También queda un ícono en tu pantalla.","img":"img/i06.jpg","marca":[0.0256,0.331,0.9487,0.2369]},{"paso":"Entra con tu código","texto":"Escribe el código personal que te envió la consultora y toca Entrar. Queda guardado en tu teléfono.","img":"img/c02.jpg","marca":[0.0256,0.4384,0.9487,0.195]},{"paso":"Tus resultados","texto":"En Resultados ves el resumen de tu empresa. Con las pestañas de abajo te mueves por la app.","img":"img/c03.jpg","marca":[0,0.9411,1,0.0589]},{"paso":"Lo que dijo el equipo","texto":"Más abajo está cada pregunta de la última encuesta, con el promedio del equipo.","img":"img/c04.jpg","marca":[0.0256,0.242,0.9487,0.343]},{"paso":"Tus indicadores","texto":"En Indicadores, toca Reportar mis indicadores. Te avisa cuántos te faltan esta semana.","img":"img/c05.jpg","marca":[0.0641,0.3902,0.8718,0.0637]},{"paso":"Reporta cada viernes","texto":"Elige la semana, escribe el número y toca Guardar. Si te equivocas, eliges la misma semana y corriges.","img":"img/c06.jpg","marca":[0.0641,0.3011,0.8718,0.4342]},{"paso":"Mira cómo avanza","texto":"Cada indicador tiene su gráfico semana a semana, con la línea base y las metas.","img":"img/c07.jpg","marca":[0.0256,0.282,0.9487,0.4717]},{"paso":"Entrega el pulso","texto":"Cuando toca encuesta, ve a la pestaña Pulso y toca Entregar pulso.","img":"img/c08.jpg","marca":[0.0641,0.7989,0.5665,0.0654]},{"paso":"Muestra el QR","texto":"Aparece un código QR. Muéstralo al equipo o comparte el enlace. Cada persona responde desde su celular, sin nombre.","img":"img/c09.jpg","marca":[0.1256,0.3452,0.7487,0.346]},{"paso":"Cierra la encuesta","texto":"La participación se actualiza sola. Cuando hayan respondido, toca Cerrar encuesta y enviar resultados.","img":"img/c10.jpg","marca":[0.0641,0.4851,0.767,0.0654]},{"paso":"Confirma","texto":"Confirma. Desde ese momento el QR deja de funcionar y los resultados llegan a la consultora.","img":"img/c11.jpg","marca":[0.0641,0.4247,0.8718,0.1857]},{"paso":"Los resultados","texto":"Los resultados aparecen en Resultados. Solo se muestran si respondieron al menos cinco personas, para cuidar el anonimato.","img":"img/c12.jpg","marca":[0.0256,0.242,0.9487,0.343]},{"paso":"Acuerdos","texto":"En Acuerdos ves las decisiones y los compromisos de las reuniones, y cuáles siguen pendientes.","img":"img/c13.jpg","marca":[0.0256,0.4387,0.9487,0.2063]},{"paso":"Cultura y equipo","texto":"En Cultura ves los resultados de la encuesta Cultura y equipo. La abre la consultora en las fechas acordadas; mientras está abierta, aquí aparece el QR para tu equipo.","img":"img/c14.jpg","marca":[0.0641,0.2993,0.8718,0.1064]},{"paso":"Tus conductas de líder","texto":"En Conductas trabajas tus conductas de líder. Primero te autoevalúas en ocho conductas, del uno al cinco. Tu autoevaluación la ven solo tú y la consultora.","img":"img/c15.jpg","marca":[0.0641,0.2773,0.8718,0.1839]},{"paso":"Tu compromiso","texto":"Luego eliges una conducta y escribes qué harás, con quién y cuándo. Tu compromiso lo ven los líderes de la empresa.","img":"img/c16.jpg","marca":[0.0641,0.3889,0.8718,0.1344]},{"paso":"Cada semana","texto":"Cada semana respondes si practicaste tu conducta, del uno al cinco, con una nota si quieres.","img":"img/c17.jpg","marca":[0.0641,0.413,0.8718,0.1342]},{"paso":"Tu avance","texto":"Tu compromiso muestra cómo te fue cada semana. Repite la autoevaluación cuando lo indique la consultora, para ver tu evolución.","img":"img/c18.jpg","marca":[0.0256,0.3008,0.9487,0.2874]}]},"administrador":{"titulo":"Guía para administradores","subtitulo":"Indicadores semanales y Mis conductas","video":"videos/administrador.mp4","poster":"img/portada-administrador.jpg","pasos":[{"paso":"Abre el enlace en Safari","texto":"En tu iPhone, abre con Safari el enlace que te mandó la consultora.","img":"img/i01.jpg","marca":[0.0205,0.8543,0.959,0.0687]},{"paso":"Toca Compartir","texto":"Toca el botón Compartir: el cuadrado con una flecha hacia arriba. Si no lo ves, toca primero los tres puntos.","img":"img/i02.jpg","marca":[0.4487,0.923,0.1026,0.0474]},{"paso":"Agregar a pantalla de inicio","texto":"Desliza la lista hacia arriba y toca Agregar a pantalla de inicio.","img":"img/i03.jpg","marca":[0.0256,0.7464,0.9487,0.0687]},{"paso":"Toca Agregar","texto":"Si ves la opción Abrir como app web, déjala activada. Luego toca Agregar, arriba a la derecha.","img":"img/i04.jpg","marca":[0.7796,0.064,0.1948,0.0379]},{"paso":"Entra desde el ícono","texto":"Listo. Aparece el ícono Fluencia en tu pantalla de inicio. Abre la app siempre desde ahí.","img":"img/i05.jpg","marca":[0.0699,0.346,0.1949,0.1126]},{"paso":"¿Tienes Android?","texto":"En Android, abre el enlace en Chrome y toca Instalar Punto de fluencia. También queda un ícono en tu pantalla.","img":"img/i06.jpg","marca":[0.0256,0.331,0.9487,0.2369]},{"paso":"Entra con tu código","texto":"Escribe tu código personal y toca Entrar. Queda guardado en tu teléfono.","img":"img/a01.jpg","marca":[0.0256,0.4384,0.9487,0.195]},{"paso":"Tus indicadores","texto":"Al entrar ves tus indicadores. Los que dicen Falta reportar están pendientes esta semana.","img":"img/a02.jpg","marca":[0.6765,0.4688,0.2594,0.0398]},{"paso":"Cuenta por tipo","texto":"Escribe cuántos casos hubo de cada tipo. Si no hubo, escribe cero. El total se calcula solo.","img":"img/a03.jpg","marca":[0.0641,0.4528,0.8718,0.2775]},{"paso":"Guarda","texto":"Toca Guardar. Queda marcado como reportado, con tu nombre.","img":"img/a04.jpg","marca":[0.0641,0.2584,0.4836,0.0398]},{"paso":"Sigue con el resto","texto":"Haz lo mismo con tus otros indicadores, cada viernes al cierre.","img":"img/a05.jpg","marca":[0.0256,0.3281,0.9487,0.3799]},{"paso":"Tu historial","texto":"Abajo está todo lo que has reportado. Si te equivocas, elige la misma semana y corrige.","img":"img/a06.jpg","marca":[0.0256,0.554,0.9487,0.32]},{"paso":"Mis conductas","texto":"En la pestaña Mis conductas te autoevalúas en ocho conductas de líder, del uno al cinco. Tu autoevaluación la ven solo tú y la consultora; la dirección no la ve.","img":"img/a07.jpg","marca":[0.5,0.9437,0.4641,0.0515]},{"paso":"Tu compromiso","texto":"Luego eliges una conducta y escribes qué harás, con quién y cuándo. Si quieres, agrega una tarea que delegas y tu bloque protegido del día.","img":"img/a08.jpg","marca":[0.0641,0.4351,0.8718,0.1344]},{"paso":"Cada semana","texto":"Cada semana respondes si practicaste tu conducta, del uno al cinco, con una nota si quieres. También puedes completar la semana pasada.","img":"img/a09.jpg","marca":[0.0641,0.4135,0.8718,0.1342]},{"paso":"Los otros líderes","texto":"Más abajo ves los compromisos de los otros líderes y cómo les va cada semana.","img":"img/a10.jpg","marca":[0.0256,0.3355,0.9487,0.2874]}]},"equipo":{"titulo":"Encuesta del equipo","subtitulo":"Anónima · un minuto","video":"videos/equipo.mp4","poster":"img/portada-equipo.jpg","pasos":[{"paso":"Escanea el QR","texto":"Abre la cámara de tu celular y apunta al código QR que te muestra tu responsable. Toca el enlace que aparece.","img":"img/c09.jpg","marca":[0.1256,0.3452,0.7487,0.346]},{"paso":"Es anónima","texto":"No pide tu nombre ni guarda datos de tu teléfono. Nadie puede ver lo que respondió cada persona.","img":"img/e01.jpg","marca":[0.0256,0.2304,0.9487,0.131]},{"paso":"Responde","texto":"En cada pregunta, elige un número del uno al cinco. Uno es nada, cinco es totalmente.","img":"img/e02.jpg","marca":[0.0692,0.4565,0.8615,0.0735]},{"paso":"Envía","texto":"Cuando termines, toca Enviar respuesta.","img":"img/e03.jpg","marca":[0.0692,0.7712,0.8615,0.0742]},{"paso":"¡Listo!","texto":"Listo. Tu respuesta se suma a la del equipo, sin tu nombre. ¡Gracias por responder con honestidad!","img":"img/e04.jpg","marca":[0.0256,0.3685,0.9487,0.1672]}]}}, orden=['instalar','ceo','administrador','equipo'], est={p:'instalar',i:0};
+  var $=function(id){return document.getElementById(id)};
+  function leerHash(){var m=location.hash.match(/^#(instalar|ceo|administrador|equipo)(?:-(\d+))?$/);if(m){est.p=m[1];est.i=Math.max(0,Math.min(D[m[1]].pasos.length-1,(+m[2]||1)-1))}}
+  function pintar(mover){
+    var g=D[est.p],ps=g.pasos,x=ps[est.i];
+    orden.forEach(function(k){var b=$('tab-'+k);b.setAttribute('aria-selected',k===est.p);b.tabIndex=k===est.p?0:-1});
+    $('guia').setAttribute('aria-labelledby','tab-'+est.p);
+    $('g-sub').textContent=g.subtitulo;$('g-titulo').textContent=g.titulo;
+    $('contador').textContent='Paso '+(est.i+1)+' de '+ps.length;
+    $('p-titulo').textContent=x.paso;$('p-texto').textContent=x.texto;
+    var img=$('t-img');img.src=x.img;img.alt='Pantalla de la app: '+x.paso;
+    var m=$('t-marca');if(x.marca){m.hidden=false;m.style.left=(x.marca[0]*100)+'%';m.style.top=(x.marca[1]*100)+'%';m.style.width=(x.marca[2]*100)+'%';m.style.height=(x.marca[3]*100)+'%'}else m.hidden=true;
+    $('ant').disabled=est.i===0;$('sig').textContent=est.i===ps.length-1?'Volver al inicio ↺':'Siguiente →';
+    $('puntos').innerHTML=ps.map(function(_,k){return'<button type="button" data-i="'+k+'" aria-label="Paso '+(k+1)+'"'+(k===est.i?' aria-current="step"':'')+'></button>'}).join('');
+    $('indice').innerHTML=ps.map(function(s,k){return'<li><button type="button" data-i="'+k+'"'+(k===est.i?' aria-current="step"':'')+'><i>'+(k+1)+'</i>'+s.paso.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})+'</button></li>'}).join('');
+    var v=$('video');if(v.dataset.p!==est.p){v.dataset.p=est.p;v.poster=g.poster;v.src=g.video;$('descargar').href=g.video}
+    if(ps[est.i+1]){var pre=new Image();pre.src=ps[est.i+1].img}
+    var h='#'+est.p+(est.i?'-'+(est.i+1):'');if(location.hash!==h)history.replaceState(null,'',h);
+    if(mover)$('guia').scrollIntoView({block:'start'});
+  }
+  function ir(i){var n=D[est.p].pasos.length;est.i=(i+n)%n;pintar()}
+  document.querySelector('.perfiles').addEventListener('click',function(e){var b=e.target.closest('[data-p]');if(!b)return;est.p=b.dataset.p;est.i=0;pintar(true)});
+  document.querySelector('.perfiles').addEventListener('keydown',function(e){if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;var k=orden.indexOf(est.p)+(e.key==='ArrowRight'?1:-1);est.p=orden[(k+orden.length)%orden.length];est.i=0;pintar();$('tab-'+est.p).focus()});
+  $('ant').onclick=function(){if(est.i>0)ir(est.i-1)};
+  $('sig').onclick=function(){ir(est.i+1)};
+  $('puntos').onclick=$('indice').onclick=function(e){var b=e.target.closest('[data-i]');if(b)ir(+b.dataset.i)};
+  document.addEventListener('keydown',function(e){if(e.target.closest('input,textarea,video,[role=tab]'))return;if(e.key==='ArrowRight')ir(est.i+1);if(e.key==='ArrowLeft'&&est.i>0)ir(est.i-1)});
+  // Deslizar sobre el teléfono cambia de paso.
+  var x0=null;$('tel').addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  $('tel').addEventListener('touchend',function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>45){if(dx<0)ir(est.i+1);else if(est.i>0)ir(est.i-1)}});
+  window.addEventListener('hashchange',function(){leerHash();pintar()});
+  leerHash();pintar();
+})();
+</script>
+</body>
+</html>
